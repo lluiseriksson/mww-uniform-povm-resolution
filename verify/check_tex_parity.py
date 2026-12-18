@@ -66,25 +66,25 @@ def fmt(s: str, places: int) -> str:
 t1_ds = {2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 50, 51, 100, 101}
 for row in hp["table1"]:
     if row["d"] in t1_ds:
-        for key, pl in [("lam_12", 10), ("sqrt_d_lam_10", 10), ("thresh_12", 10), ("c2_eff_8", 8)]:
+        for key, pl in [("lam_30", 10), ("sqrt_d_lam_30", 10), ("thresh_30", 10), ("c2_eff_30", 8)]:
             s = fmt(row[key], pl)
             assert s in tex, f"Table 1 mismatch d={row['d']} {key}: expected {s}"
 
 # Table 2 check
 for row in hp["table2_dyson"]:
-    for key, pl in [("lam_R_10", 10), ("lam_C_10", 10), ("lam_H_10", 10), ("ratio_RC_8", 7), ("ratio_HC_8", 8)]:
+    for key, pl in [("lam_R_30", 10), ("lam_C_30", 10), ("lam_H_30", 10), ("ratio_RC_30", 7), ("ratio_HC_30", 8)]:
         s = fmt(row[key], pl)
         assert s in tex, f"Table 2 mismatch d={row['d']} {key}: expected {s}"
 
 # Table 3 check
 for row in hp["table3_asym"]:
-    for key, pl in [("L_mean_10", 10), ("theta_star_10", 10), ("E_star_10", 10), ("E_half_10", 10)]:
+    for key, pl in [("L_mean_30", 10), ("theta_star_30", 10), ("E_star_30", 10), ("E_half_30", 10)]:
         s = fmt(row[key], pl)
         assert s in tex, f"Table 3 mismatch q={row['q']} {key}: expected {s}"
 
 # Table 4 check
 for row in hp["table4_werner"]:
-    for key, pl in [("W_C_10", 10), ("lam_C2_10", 10), ("ratio_C_8", 7), ("W_R_10", 10), ("lam_R2_10", 10), ("ratio_R_8", 7)]:
+    for key, pl in [("W_C_30", 10), ("lam_C2_30", 10), ("ratio_C_30", 7), ("W_R_30", 10), ("lam_R2_30", 10), ("ratio_R_30", 7)]:
         s = fmt(row[key], pl)
         assert s in tex, f"Table 4 mismatch d={row['d']} {key}: expected {s}"
 

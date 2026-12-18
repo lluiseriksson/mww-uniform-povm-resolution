@@ -4,7 +4,7 @@
   Uniform-POVM Distinguishability Conjecture and companion theorems.
 
   Zero external dependencies (pure Init, zero Mathlib), zero sorry/admit/native_decide,
-  and all 15 theorems depend only on standard constructive axioms <= {propext, Quot.sound}
+  and all 16 theorems depend only on standard constructive axioms <= {propext, Quot.sound}
   (zero Classical.choice).
 -/
 
@@ -220,9 +220,10 @@ theorem werner_real_submult_d3_d5 :
     Q.lt ⟨4, 125, by decide⟩ (Q.mul ⟨27, 125, by decide⟩ ⟨27, 125, by decide⟩) = true := by
   decide
 
-/-- T14: Exact odd-d real separation barrier at d = 3 and d = 5. -/
+/-- T14: Exact odd-d real separation barrier at d = 3 and d = 5 (including d = 3 equality 3*(1/3) = 1). -/
 theorem real_separation_barrier_d3_d5 :
     Q.lt ⟨9, 12, by decide⟩ (Q.ofNat 1) = true ∧
+    Q.eq (Q.mul (Q.ofNat 3) ⟨1, 3, by decide⟩) (Q.ofNat 1) = true ∧
     Q.lt ⟨100, 125, by decide⟩ (Q.ofNat 1) = true ∧
     Q.lt (Q.ofNat 1) ⟨27, 25, by decide⟩ = true := by
   decide
@@ -247,5 +248,53 @@ theorem odd_upper_robbins_positivity (k : Nat) :
     omega
   rw [h4, hcu, hsq]
   omega
+
+
+/-- T16: Exact Theorem 4 rank-product bounds d - 1 <= a*(d - a) and 4*a*(d - a) <= d^2 (all d >= 2, 1 <= a <= d - 1). -/
+theorem binom_prod_bounds (d a : Nat) (ha1 : 1 <= a) (ha2 : a <= d - 1) :
+    d - 1 <= a * (d - a) ∧ 4 * (a * (d - a)) <= d * d := by
+  let b := d - a
+  have hb1 : 1 <= b := by omega
+  have hsum : a + b = d := by omega
+  have hlow : d - 1 <= a * b := by
+    have hk : a = (a - 1) + 1 := by omega
+    have hm : b = (b - 1) + 1 := by omega
+    have hmul : a * b = (a - 1) * (b - 1) + (a - 1) + (b - 1) + 1 := by
+      conv => lhs; rw [hk, hm]
+      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one, Nat.one_mul]
+      omega
+    omega
+  have hhigh : 4 * (a * b) <= d * d := by
+    have hd2 : d * d = a * a + 2 * (a * b) + b * b := by
+      rw [← hsum]
+      simp only [Nat.mul_add, Nat.add_mul]
+      have hba : b * a = a * b := Nat.mul_comm b a
+      omega
+    have hamgm : 2 * (a * b) <= a * a + b * b := by
+      by_cases hle : a <= b
+      · have hr : b = a + (b - a) := by omega
+        have h1 : b * b = a * a + 2 * (a * (b - a)) + (b - a) * (b - a) := by
+          conv => lhs; rw [hr]
+          simp only [Nat.mul_add, Nat.add_mul]
+          have hc : (b - a) * a = a * (b - a) := Nat.mul_comm (b - a) a
+          omega
+        have h2 : a * b = a * a + a * (b - a) := by
+          conv => lhs; rw [hr]
+          simp only [Nat.mul_add]
+        omega
+      · have hr : a = b + (a - b) := by omega
+        have h1 : a * a = b * b + 2 * (b * (a - b)) + (a - b) * (a - b) := by
+          conv => lhs; rw [hr]
+          simp only [Nat.mul_add, Nat.add_mul]
+          have hc : (a - b) * b = b * (a - b) := Nat.mul_comm (a - b) b
+          omega
+        have h2 : a * b = b * b + b * (a - b) := by
+          conv => lhs; rw [hr]
+          simp only [Nat.add_mul]
+          have hc : (a - b) * b = b * (a - b) := Nat.mul_comm (a - b) b
+          omega
+        omega
+    omega
+  exact ⟨hlow, hhigh⟩
 
 end UniformPovm

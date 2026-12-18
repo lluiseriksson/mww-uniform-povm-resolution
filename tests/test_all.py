@@ -160,3 +160,44 @@ def test_zero_float_and_hp_reports_exist():
         hp = json.load(f)
     assert zf["collapse_checks"] == 190
     assert mp.mpf(hp["max_quad_err"]) < mp.mpf("1e-42")
+
+def test_real_product_measurement_kernel_zero():
+    """Adversarial control (Hardy-Wootters local-tomography failure):
+    X = (1/4) A otimes A with A = [[0, 1], [-1, 0]] oplus 0_{d-2} is real symmetric,
+    traceless, has trace norm 1, and satisfies <u otimes v, X (u otimes v)> = 0
+    for all real vectors u, v in R^d, so lambda(U_d^R otimes U_d^R) = 0 for all d >= 2."""
+    from fractions import Fraction
+    # Check exact algebraic properties in d = 2, 3, 4 on exact integer/rational vectors
+    for d in [2, 3, 4]:
+        # Build A (d x d skew-symmetric)
+        A = [[Fraction(0) for _ in range(d)] for _ in range(d)]
+        A[0][1] = Fraction(1)
+        A[1][0] = Fraction(-1)
+        # X = (1/4) A kron A (d^2 x d^2)
+        n = d * d
+        X = [[Fraction(0) for _ in range(n)] for _ in range(n)]
+        for i in range(d):
+            for j in range(d):
+                for k in range(d):
+                    for l in range(d):
+                        X[i * d + k][j * d + l] = Fraction(1, 4) * A[i][j] * A[k][l]
+        # Symmetry X^T == X and Tr(X) == 0
+        for r in range(n):
+            assert X[r][r] == 0
+            for c in range(n):
+                assert X[r][c] == X[c][r]
+        # Exact trace norm: A has singular values (1, 1, 0, ..., 0), so ||A||_1 = 2, ||X||_1 = (1/4)*2*2 = 1.
+        # Verify X^2 is a rank-4 orthogonal projection scaled by 1/16, so Tr(sqrt(X^2)) = 4 * (1/4) = 1:
+        X2 = [[sum(X[r][m] * X[m][c] for m in range(n)) for c in range(n)] for r in range(n)]
+        for r in range(n):
+            for c in range(n):
+                expected = Fraction(1, 16) if (r == c and (r // d) < 2 and (r % d) < 2) else Fraction(0)
+                assert X2[r][c] == expected
+        # Product expectation <u otimes v, X (u otimes v)> == 0 for arbitrary real vectors u, v
+        for u in ([Fraction(1), Fraction(2)] + [Fraction(3)] * (d - 2),
+                  [Fraction(-5), Fraction(7)] + [Fraction(1)] * (d - 2)):
+            for v in ([Fraction(4), Fraction(-3)] + [Fraction(2)] * (d - 2),
+                      [Fraction(11), Fraction(13)] + [Fraction(-2)] * (d - 2)):
+                uv = [u[i] * v[k] for i in range(d) for k in range(d)]
+                quad = sum(uv[r] * X[r][c] * uv[c] for r in range(n) for c in range(n))
+                assert quad == 0

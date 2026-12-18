@@ -147,7 +147,7 @@ def make_fig2(out_dir: str) -> None:
 
     ax1.set_xlabel(r"Minority prior weight $q \in (0, 1/2)$")
     ax1.set_ylabel(r"Optimal positive-rank fraction $a^*(d, q) / d$")
-    ax1.set_title(r"(a) Asymmetric-Prior Phase Transition Beyond $a = \lfloor d/2 \rfloor$")
+    ax1.set_title(r"(a) Asymmetric-Prior Rank-Fraction Transition Beyond $a = \lfloor d/2 \rfloor$")
     ax1.set_xlim(0.02, 0.51)
     ax1.set_ylim(0.47, 0.77)
     ax1.grid(True)
@@ -177,7 +177,7 @@ def make_fig2(out_dir: str) -> None:
 
     ax2.set_xlabel(r"Local dimension $d$")
     ax2.set_ylabel(r"Ratio $W_d^{(\beta)} / \lambda(\mathcal{U}_d^{(\beta)})^2$")
-    ax2.set_title(r"(b) Bipartite Werner Data Hiding: Complex vs. Real Sub-Multiplicativity")
+    ax2.set_title(r"(b) Bipartite Werner Ratio $W_d^{(\beta)} / \lambda(\mathcal{U}_d^{(\beta)})^2$: Complex vs. Real Crossing")
     ax2.set_xlim(1.5, 25.5)
     ax2.set_ylim(0.71, 1.38)
     ax2.grid(True)

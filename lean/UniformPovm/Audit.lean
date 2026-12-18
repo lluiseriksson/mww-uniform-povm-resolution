@@ -15,3 +15,4 @@ import UniformPovm.Basic
 #print axioms UniformPovm.werner_real_submult_d3_d5
 #print axioms UniformPovm.real_separation_barrier_d3_d5
 #print axioms UniformPovm.odd_upper_robbins_positivity
+#print axioms UniformPovm.binom_prod_bounds
