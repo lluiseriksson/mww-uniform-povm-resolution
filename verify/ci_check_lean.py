@@ -1,0 +1,10 @@
+import pathlib, sys
+basic = pathlib.Path("UniformPovm/Basic.lean").read_text(encoding="utf-8")
+for bad in ["sorry", "admit", "native_decide", "axiom "]:
+    assert bad not in basic, f"Forbidden token {bad} found in Basic.lean"
+out = pathlib.Path("audit_out.txt").read_text(encoding="utf-8")
+for bad in ["sorryAx", "Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler"]:
+    assert bad not in out, f"Disallowed axiom {bad} in Audit.lean output"
+cnt = out.count("UniformPovm.")
+assert cnt == 15, f"Expected 15 audited theorems, got {cnt}"
+print("LEAN_AXIOM_AUDIT_CLEAN_15_THEOREMS")

@@ -1,0 +1,955 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+
+\title{\textbf{Exact Resolution of the Matthews-Wehner-Winter Uniform-POVM Conjecture: Parity Interlacing, Dyson-Index Hierarchy, Asymmetric Phase Transition, and Real Data-Hiding Sub-Multiplicativity}}
+
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In their foundational study of quantum state distinguishability under restricted measurements (\emph{Commun.\ Math.\ Phys.}\ \textbf{291}, 813-843, 2009), Matthews, Wehner, and Winter proved that the Haar-uniform rank-one POVM $\U_d$ maximizes the minimal trace-norm distinguishability constant $\lambda(\mathcal{M})$ over all POVMs in dimension $d$, reduced $\lambda(\U_d)$ to $\min_{1 \le a \le d/2} F(a, d-a)$ for an explicit double binomial sum $F(a,b)$, and conjectured that the minimum is attained at the balanced rank split $a = \lfloor d/2 \rfloor$, $b = \lceil d/2 \rceil$. We resolve this conjecture unconditionally in every dimension $d \ge 2$ and establish five structural theorems. First, via a Gamma-Beta factorization and integration by parts, we collapse the double sum to the single closed-form expression $F(a,b) = \binom{a+b}{a}(a/(a+b))^a(b/(a+b))^b$, yielding exact step ratios governed by $(1+1/x)^x$ that simultaneously prove strict balanced-split monotonicity, strict componentwise monotonicity, strict dimension monotonicity, and strict global uniqueness of the optimal traceless operators up to unitary equivalence. Second, we establish non-asymptotic two-sided bounds for all even and odd $d \ge 2$, exact parity interlacing across the curve $\sqrt{2/(\pi(d+1/2))}$, parity-split asymptotic expansions through $O(d^{-5})$ whose $O(d^{-2})$ coefficients differ by $1/2$, and an exact odd-to-even sawtooth inequality $\sqrt{2m+1}\,\lambda(\U_{2m+1}) > \sqrt{2m+2}\,\lambda(\U_{2m+2})$ for every $m \ge 1$. Third, we extend the resolution to all Dyson indices $\beta > 0$, showing that strict convexity of $\phi(u) = u\ln u - \ln\Gamma(u+1)$ proves balanced-split optimality for every $\beta > 0$ and the strict division-ring hierarchy $\lambda(\U_d^{\R}) > \lambda(\U_d^{\C}) > \lambda(\U_d^{\HH})$ for every $d \ge 2$ (asymptotic ratios $\sqrt{2}:1:1/\sqrt{2}$), together with exact quaternionic-complex scaling $F^{(4)}(a,b) = F^{(2)}(2a,2b)$. Fourth, for unequal prior weights $(1-q, q)$ with $q \in (0, 1/2)$, we prove that balanced-split optimality breaks down: the optimal rank fraction converges to the unique logarithmic-mean limit $\theta^*(q) = (1-q-L(1-q,q))/(1-2q) \in (1/2, 1)$ with exact exponential excess decay rate $E^*(q) > E(1/2; q) > 0$. Fifth, we compute exact bipartite Werner-state distinguishability $W_d^{(\beta)}$ under $\U_d^{(\beta)} \otimes \U_d^{(\beta)}$ for $\beta \in \{1, 2\}$, sharpening the complex upper bound in Matthews-Wehner-Winter Corollary~17 by the exact factor $(1-1/d)^{d-1} \to e^{-1}$ while proving $W_d^{(2)} > \lambda(\U_d^{\C})^2$ for all $d \ge 2$, and proving strict sub-multiplicativity $\lambda(\U_d^{\R} \otimes \U_d^{\R}) \le W_d^{(1)} < 1/d \le \lambda(\U_d^{\R})^2$ for every real dimension $d \ge 3$ (with exact sign reversal at $d=2$). All algebraic identities, rational certificates, 50-digit constants, adversarial controls, and fifteen constructive Lean~4.36.0 theorems are verified by an accompanying open-source suite.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Quantifying how much information about a quantum state survives a restricted class of measurements is a central theme in quantum information theory, governing quantum data hiding \cite{DiVincenzoTerhalLeung2002,EggelingWerner2002}, local state discrimination, and measurement-induced norms \cite{MatthewsWehnerWinter2009}. For a positive operator-valued measure (POVM) $\mathcal{M}$ on $\C^d$, viewed as a quantum-to-classical channel sending a Hermitian operator $\xi$ to its outcome-probability signed measure $\mathcal{M}(\xi)$, Matthews, Wehner, and Winter \cite{MatthewsWehnerWinter2009} introduced the optimal constant of domination
+\begin{equation}
+  \label{eq:lambda-def}
+  \lambda(\mathcal{M}) \;:=\; \inf\left\{ \|\mathcal{M}(\xi)\|_1 \;:\; \xi = \xi^\dagger,\; \Tr(\xi) = 0,\; \|\xi\|_1 = 1 \right\},
+\end{equation}
+where $\|\cdot\|_1$ denotes the trace norm on operators (and the $L^1$ norm on outcome measures). Equivalently, $\lambda(\mathcal{M})$ is the worst-case total-variation bias $\frac{1}{2}\|\mathcal{M}(\rho - \sigma)\|_1$ for distinguishing two orthogonal quantum states $\rho, \sigma$ with equal prior probabilities $(1/2, 1/2)$ using $\mathcal{M}$.
+
+In Theorem~9 of \cite{MatthewsWehnerWinter2009} (Section~3, ``Uniform POVM''), Matthews, Wehner, and Winter proved that among all POVMs in dimension $d$, the supremum of $\lambda(\mathcal{M})$ is attained by the Haar-uniform rank-one POVM $\U_d$ with operator-valued density $d\,|\psi\rangle\langle\psi|\,d\psi$ (where $d\psi$ is the normalized $U(d)$-invariant probability measure on the unit sphere $\mathbb{S}^{2d-1} \subset \C^d$), for which
+\begin{equation}
+  \label{eq:U-bias}
+  \|\U_d(\xi)\|_1 \;=\; d \int_{\mathbb{S}^{2d-1}} \bigl|\langle\psi|\xi|\psi\rangle\bigr|\,d\psi.
+\end{equation}
+By unitary invariance and the triangle inequality (Equations~(14) and~(16) of \cite{MatthewsWehnerWinter2009}), they showed that the infimum in \eqref{eq:lambda-def} is achieved at a balanced projector difference $\xi_{a,b} = \frac{1}{2a}P_a - \frac{1}{2b}(I_d - P_a)$ with $\rank(P_a) = a$ and $b = d - a$, and evaluated $\|\U_d(\xi_{a,b})\|_1$ via Lemma~23 in Appendix~A of \cite{MatthewsWehnerWinter2009} as the double binomial sum
+\begin{equation}
+  \label{eq:mww-double-sum}
+  F(a, b) \;:=\; 1 - \frac{1}{a+b}\sum_{k=0}^{a-1}\sum_{\ell=0}^{b-1} \left(\frac{a}{a+b}\right)^k \left(\frac{b}{a+b}\right)^\ell \binom{k+\ell}{k},
+\end{equation}
+so that $\lambda(\U_d) = \min_{1 \le a \le d/2} F(a, d-a)$. They proved the asymptotic law $\lambda(\U_d) = \sqrt{2/(\pi d)} \pm o(d^{-1/2})$ via an indirect exponential-moment argument and explicitly posed the exact finite-dimension minimization as an open conjecture (Equation~(17) and the accompanying text in the proof of Theorem~9 of \cite{MatthewsWehnerWinter2009}):
+\begin{quote}
+  \emph{``It is quite natural to conjecture that the minimal choice of ranks is $a = \lfloor d/2 \rfloor$ and $b = \lceil d/2 \rceil$. \dots\ However, we have not been able to prove that this is indeed the minimum.''}
+\end{quote}
+
+Despite wide impact in quantum data hiding and random measurements, this conjecture has remained unresolved. The obstruction in \cite{MatthewsWehnerWinter2009} was attempting to compare $F(a, d-a)$ across different values of $a$ directly from the double sum \eqref{eq:mww-double-sum} (even for $a = b = d/2$, their Equation~(18) and Lemma~24 reduced \eqref{eq:mww-double-sum} only to the single sum $\frac{1}{d}\sum_{k=0}^{d/2-1} 2^{-2k}\binom{2k}{k}$).
+
+In this paper we resolve the Matthews-Wehner-Winter conjecture completely and unconditionally in every dimension $d \ge 2$, and we establish a unified structural theory covering parity-resolved asymptotics, real and quaternionic uniform POVMs, asymmetric Bayesian priors, and bipartite data hiding. Our five main theorems are stated below.
+
+\begin{theorem}[Exact Collapse, Resolution of the MWW Conjecture, and Global Uniqueness]
+\label{thm:main-mww}
+For all integers $a, b \ge 1$, the double sum $F(a,b)$ in \eqref{eq:mww-double-sum} collapses identically to the single term
+\begin{equation}
+  \label{eq:F-closed}
+  F(a, b) \;=\; \binom{a+b}{a}\left(\frac{a}{a+b}\right)^a\left(\frac{b}{a+b}\right)^b.
+\end{equation}
+Consequently, $F$ obeys three strict monotonicity laws:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Balanced-split monotonicity:} For all integers $1 \le a < b - 1$,
+  \begin{equation}
+    \label{eq:ratio-balanced}
+    \frac{F(a+1, b-1)}{F(a, b)} \;=\; \frac{(1 + 1/a)^a}{(1 + 1/(b-1))^{b-1}} \;<\; 1.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Componentwise monotonicity:} For all integers $a, b \ge 1$,
+  \begin{equation}
+    \label{eq:ratio-comp}
+    \frac{F(a+1, b)}{F(a, b)} \;=\; \frac{(1 + 1/a)^a}{(1 + 1/(a+b))^{a+b}} \;<\; 1,
+    \qquad
+    \frac{F(a, b+1)}{F(a, b)} \;=\; \frac{(1 + 1/b)^b}{(1 + 1/(a+b))^{a+b}} \;<\; 1.
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Exact value, dimension monotonicity, and global uniqueness:} For every integer $d \ge 2$,
+  \begin{equation}
+    \label{eq:lambda-exact}
+    \lambda(\U_d) \;=\; F\bigl(\lfloor d/2 \rfloor, \lceil d/2 \rceil\bigr)
+    \;=\; \binom{d}{\lfloor d/2 \rfloor}
+          \left(\frac{\lfloor d/2 \rfloor}{d}\right)^{\lfloor d/2 \rfloor}
+          \left(\frac{\lceil d/2 \rceil}{d}\right)^{\lceil d/2 \rceil},
+  \end{equation}
+  the sequence $d \mapsto \lambda(\U_d)$ is strictly decreasing for $d \ge 2$, and a traceless Hermitian operator $\xi$ on $\C^d$ with $\|\xi\|_1 = 1$ achieves $\|\U_d(\xi)\|_1 = \lambda(\U_d)$ if and only if
+  \begin{equation}
+    \label{eq:unique-minimizer}
+    \xi \;=\; \frac{1}{2a}P - \frac{1}{2(d-a)}(I_d - P)
+  \end{equation}
+  for an orthogonal projection $P$ of rank $a \in \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$.
+\end{enumerate}
+\end{theorem}
+
+For even $d = 2m$, \eqref{eq:lambda-exact} simplifies to the central binomial probability $\lambda(\U_{2m}) = \binom{2m}{m}2^{-2m}$, whereas for odd $d = 2m+1$ it takes the non-dyadic rational value $\binom{2m+1}{m}m^m(m+1)^{m+1}/(2m+1)^{2m+1}$. This parity asymmetry induces sharp two-sided bounds, exact parity interlacing, an $O(d^{-2})$ parity split, and a persistent odd-to-even sawtooth oscillation in the scaled sequence $\sqrt{d}\,\lambda(\U_d)$.
+
+\begin{theorem}[Parity Interlacing, Sharp Bounds, Parity-Split Asymptotics, and Sawtooth]
+\label{thm:parity}
+For every integer $m \ge 1$, the exact constants $\lambda(\U_{2m})$ and $\lambda(\U_{2m+1})$ satisfy:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Non-asymptotic two-sided bounds:}
+  \begin{align}
+    \label{eq:even-bounds}
+    \sqrt{\frac{2}{\pi\bigl(2m + \frac{1}{2} + \frac{1}{8m}\bigr)}}
+    &\;<\; \lambda(\U_{2m}) \;<\;
+    \sqrt{\frac{2}{\pi\bigl(2m + \frac{1}{2}\bigr)}}, \\
+    \label{eq:odd-bounds}
+    \sqrt{\frac{2}{\pi\bigl(2m + \frac{3}{2}\bigr)}}
+    &\;<\; \lambda(\U_{2m+1}) \;<\;
+    \sqrt{\frac{2}{\pi(2m + 1)}}.
+  \end{align}
+  In particular, the smooth curve $d \mapsto \sqrt{2/(\pi(d + 1/2))}$ strictly separates the two parities for every $d \ge 2$: $\lambda(\U_d) < \sqrt{2/(\pi(d+1/2))}$ for all even $d \ge 2$, whereas $\lambda(\U_d) > \sqrt{2/(\pi(d+1/2))}$ for all odd $d \ge 3$.
+  \item[\emph{(ii)}] \textbf{Parity-split asymptotic expansions:} As $d \to \infty$,
+  \begin{align}
+    \label{eq:asymp-even}
+    \lambda(\U_d) &= \sqrt{\frac{2}{\pi d}}\left(1 - \frac{1}{4d} + \frac{1}{32 d^2} + \frac{5}{128 d^3} - \frac{21}{2048 d^4} + O(d^{-5})\right)
+    && (d\ \text{even}), \\
+    \label{eq:asymp-odd}
+    \lambda(\U_d) &= \sqrt{\frac{2}{\pi d}}\left(1 - \frac{1}{4d} + \frac{17}{32 d^2} - \frac{161}{384 d^3} + \frac{2849}{6144 d^4} + O(d^{-5})\right)
+    && (d\ \text{odd}),
+  \end{align}
+  so the $O(d^{-2})$ coefficients differ by exactly $\frac{17}{32} - \frac{1}{32} = \frac{1}{2}$.
+  \item[\emph{(iii)}] \textbf{Odd-to-even sawtooth non-monotonicity:} For every integer $m \ge 1$,
+  \begin{equation}
+    \label{eq:sawtooth}
+    \sqrt{2m+1}\,\lambda(\U_{2m+1}) \;>\; \sqrt{2m+2}\,\lambda(\U_{2m+2}),
+  \end{equation}
+  so the rescaled distinguishability $\sqrt{d}\,\lambda(\U_d)$ drops strictly at every odd-to-even transition $2m+1 \to 2m+2$ while converging to $\sqrt{2/\pi}$.
+\end{enumerate}
+\end{theorem}
+
+The mechanism behind Theorem~\ref{thm:main-mww} generalizes seamlessly across real ($\R$, $\beta=1$), complex ($\C$, $\beta=2$), and quaternionic ($\HH$, $\beta=4$) Hilbert spaces, and in fact to all continuous Dyson indices $\beta > 0$. For $\F \in \{\R, \C, \HH\}$ with $\beta = \dim_{\R}\F \in \{1, 2, 4\}$, let $\U_d^{\F}$ denote the Haar-uniform rank-one POVM on the unit sphere $\mathbb{S}^{\beta d - 1} \subset \F^d$ under the compact symmetry group $G_d(\F) \in \{O(d), U(d), Sp(d)\}$, and let $\lambda(\U_d^{\F})$ be the infimum of $\|\U_d^{\F}(\xi)\|_1 = d \int_{\mathbb{S}^{\beta d - 1}} |\langle\psi|\xi|\psi\rangle|\,d\psi$ over traceless self-adjoint operators $\xi$ on $\F^d$ with $\|\xi\|_1 = 1$.
+
+\begin{theorem}[Unified Dyson-Index Resolution and $\R > \C > \HH$ Hierarchy]
+\label{thm:dyson}
+For every real $\beta > 0$ and integers $a, b \ge 1$, define
+\begin{equation}
+  \label{eq:F-dyson}
+  F^{(\beta)}(a, b) \;:=\; \frac{\Gamma\bigl(\frac{\beta(a+b)}{2} + 1\bigr)}{\Gamma\bigl(\frac{\beta a}{2} + 1\bigr)\,\Gamma\bigl(\frac{\beta b}{2} + 1\bigr)}
+  \left(\frac{a}{a+b}\right)^{\beta a/2}
+  \left(\frac{b}{a+b}\right)^{\beta b/2}.
+\end{equation}
+Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Exact representation:} For $\F \in \{\R, \C, \HH\}$ ($\beta \in \{1, 2, 4\}$) and $\xi_{a,b} = \frac{1}{2a}P_a - \frac{1}{2b}P_b$ with orthogonal projections $P_a, P_b$ of ranks $a, b$ ($a + b \le d$), $\|\U_d^{\F}(\xi_{a,b})\|_1 = F^{(\beta)}(a, b)$.
+  \item[\emph{(ii)}] \textbf{Universal strict convexity and balanced-split optimality:} With $\phi(u) := u\ln u - \ln\Gamma(u+1)$ on $(0, \infty)$,
+  \begin{equation}
+    \label{eq:logF-phi}
+    \ln F^{(\beta)}(a, b) \;=\; \phi\left(\frac{\beta a}{2}\right) + \phi\left(\frac{\beta b}{2}\right) - \phi\left(\frac{\beta(a+b)}{2}\right),
+    \qquad
+    \phi''(u) \;=\; \frac{1}{u} - \psi_1(u+1) \;>\; 0.
+  \end{equation}
+  Consequently, for every real $\beta > 0$ and integer $d \ge 2$, $a \mapsto F^{(\beta)}(a, d-a)$ is uniquely minimized on $\{1, \dots, d-1\}$ at $a \in \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$, $F^{(\beta)}(a,b)$ is strictly decreasing in $a$, $b$, and $d$, and for $\F \in \{\R, \C, \HH\}$,
+  \begin{equation}
+    \label{eq:lambda-dyson}
+    \lambda(\U_d^{\F}) \;=\; F^{(\beta)}\bigl(\lfloor d/2 \rfloor, \lceil d/2 \rceil\bigr)
+    \;=\; \sqrt{\frac{4}{\pi \beta d}}\left(1 + O(d^{-1})\right),
+  \end{equation}
+  with the exact same strict global uniqueness of minimizers \eqref{eq:unique-minimizer}.
+  \item[\emph{(iii)}] \textbf{Strict Dyson-index hierarchy and quaternionic scaling:} For all integers $a, b \ge 1$, the map $\beta \mapsto F^{(\beta)}(a, b)$ is strictly decreasing on $(0, \infty)$. In particular, for every integer $d \ge 2$,
+  \begin{equation}
+    \label{eq:hierarchy}
+    \lambda(\U_d^{\R}) \;>\; \lambda(\U_d^{\C}) \;>\; \lambda(\U_d^{\HH}),
+    \qquad
+    \lim_{d \to \infty}\frac{\lambda(\U_d^{\R})}{\lambda(\U_d^{\C})} = \sqrt{2},
+    \qquad
+    \lim_{d \to \infty}\frac{\lambda(\U_d^{\HH})}{\lambda(\U_d^{\C})} = \frac{1}{\sqrt{2}}.
+  \end{equation}
+  Moreover, $F^{(4)}(a, b) = F^{(2)}(2a, 2b)$ holds identically for all $a, b \ge 1$; hence $\lambda(\U_d^{\HH}) = \lambda(\U_{2d}^{\C})$ for every even $d \ge 2$, while $\lambda(\U_d^{\HH}) = F^{(2)}(d-1, d+1) > \lambda(\U_{2d}^{\C})$ strictly for every odd $d \ge 3$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:main-mww} holds specifically for equal prior probabilities $(1/2, 1/2)$. It is natural to ask whether the balanced rank split $a = \lfloor d/2 \rfloor$ remains optimal for asymmetric Bayesian state discrimination with unequal priors $(1-q, q)$, $q \in (0, 1/2]$. For orthogonal states $\rho, \sigma$ on $\C^d$, the Helstrom bias under $\U_d$ is $\|\U_d((1-q)\rho - q\sigma)\|_1 \ge 1 - 2q$, with minimum
+\begin{equation}
+  \label{eq:lambda-q-def}
+  \lambda_q(\U_d) \;:=\; \inf\left\{ \|\U_d((1-q)\rho - q\sigma)\|_1 \;:\; \rho, \sigma \ge 0,\; \Tr\rho = \Tr\sigma = 1,\; \rho\sigma = 0 \right\}.
+\end{equation}
+Theorem~\ref{thm:asym} proves that the balanced split breaks down for \emph{every} $q \in (0, 1/2)$, undergoing a sharp phase transition governed by the logarithmic mean $L(1-q, q) := (1-2q)/\ln((1-q)/q)$.
+
+\begin{theorem}[Asymmetric-Prior Distinguishability and Logarithmic-Mean Phase Transition]
+\label{thm:asym}
+Fix $q \in (0, 1/2]$ and integers $a, b \ge 1$ with $a + b \le d$. For $\xi_{a,b,q} := \frac{1-q}{a}P_a - \frac{q}{b}P_b$ ($\rank P_a = a$, $\rank P_b = b$, $P_a P_b = 0$), define $F(a, b; q) := \|\U_d(\xi_{a,b,q})\|_1$ and $t := \frac{qa}{(1-q)b + qa} \in (0, 1)$. Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Exact incomplete-beta representation:}
+  \begin{equation}
+    \label{eq:F-asym-exact}
+    F(a, b; q) \;=\; (1 - 2q) + 2\Bigl(q\,I_t(a, b+1) - (1 - q)\,I_t(a+1, b)\Bigr),
+  \end{equation}
+  where $I_t(\alpha, \beta) = \frac{1}{B(\alpha, \beta)}\int_0^t u^{\alpha-1}(1-u)^{\beta-1}\,du = \sum_{j=\alpha}^{\alpha+\beta-1}\binom{\alpha+\beta-1}{j}t^j(1-t)^{\alpha+\beta-1-j}$ is the regularized incomplete beta function.
+  \item[\emph{(ii)}] \textbf{Strict rank-sum saturation and two-sided binomial sandwich:} For every $q \in (0, 1/2]$, $F(a+1, b; q) < F(a, b; q)$ and $F(a, b+1; q) < F(a, b; q)$ strictly, so $\lambda_q(\U_d) = \min_{1 \le a \le d-1} F_d(a; q)$ where $F_d(a; q) := F(a, d-a; q)$. Moreover, for all $1 \le a \le d-1$,
+  \begin{equation}
+    \label{eq:asym-sandwich}
+    \frac{2q}{a+1}\binom{d}{a} t^a (1-t)^{d-a}
+    \;\le\; F_d(a; q) - (1 - 2q) \;\le\;
+    2q\binom{d}{a} t^a (1-t)^{d-a}.
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Breakdown of balanced split and exact Sanov exponent:} For every fixed $q \in (0, 1/2)$, the rate function
+  \begin{equation}
+    \label{eq:rate-E}
+    E(\theta; q) \;:=\; \ln\bigl((1-q) - (1-2q)\theta\bigr) - \theta\ln q - (1-\theta)\ln(1-q)
+  \end{equation}
+  is strictly concave on $[0, 1]$ with unique global maximizer
+  \begin{equation}
+    \label{eq:theta-star}
+    \theta^*(q) \;=\; \frac{(1-q) - L(1-q, q)}{1-2q} \;\in\; \left(\frac{1}{2}, 1\right),
+    \qquad
+    L(1-q, q) \;=\; \frac{1-2q}{\ln((1-q)/q)},
+  \end{equation}
+  and maximum value $E^*(q) := E(\theta^*(q); q) > E(1/2; q) = -\ln(2\sqrt{q(1-q)}) > 0$. Every sequence of minimizers $a^*(d, q) \in \argmin_{1 \le a \le d-1} F_d(a; q)$ satisfies
+  \begin{equation}
+    \label{eq:asym-limits}
+    \lim_{d \to \infty}\frac{a^*(d, q)}{d} \;=\; \theta^*(q) \;>\; \frac{1}{2},
+    \qquad
+    \lim_{d \to \infty} -\frac{1}{d}\ln\bigl(\lambda_q(\U_d) - (1 - 2q)\bigr) \;=\; E^*(q).
+  \end{equation}
+  In particular, for every $q \in (0, 1/2)$, balanced-split optimality fails for all sufficiently large $d$ (for instance at $d=6, q=1/5$ with $a^*=4$, at $d=10, q=3/10$ with $a^*=6$, and at $d=20, q=2/5$ with $a^*=11$).
+\end{enumerate}
+\end{theorem}
+
+Finally, we connect the uniform-POVM resolution to the bipartite quantum data-hiding application in Section~4 of \cite{MatthewsWehnerWinter2009}. On $\F^d \otimes \F^d$ for $\F \in \{\R, \C\}$ ($\beta \in \{1, 2\}$), let $\sigma_d = \frac{I + \mathbb{F}_{\mathrm{swap}}}{d(d+1)}$ and $\alpha_d = \frac{I - \mathbb{F}_{\mathrm{swap}}}{d(d-1)}$ be the normalized symmetric and antisymmetric Werner states, where $\mathbb{F}_{\mathrm{swap}}(|u\rangle \otimes |v\rangle) = |v\rangle \otimes |u\rangle$ is the swap operator. In Corollary~17 of \cite{MatthewsWehnerWinter2009}, Matthews, Wehner, and Winter established the chain
+\begin{equation}
+  \label{eq:mww-chain}
+  \frac{1}{\sqrt{153}\,d} \;\le\; \lambda(\U_d^{\C} \otimes \U_d^{\C}) \;\le\; \lambda(\mathbb{LO}) \;\le\; \lambda(\mathbb{LOCC}) \;\le\; \lambda(\mathbb{SEP}) \;\le\; \lambda(\mathbb{PPT}) \;\le\; \frac{2}{d+1},
+\end{equation}
+using the PPT bias $\|\frac{1}{2}\sigma_d - \frac{1}{2}\alpha_d\|_{\mathbb{PPT}} = \frac{2}{d+1}$. Evaluating the exact product uniform-POVM distinguishability
+\begin{equation}
+  \label{eq:W-def}
+  W_d^{(\beta)} \;:=\; \left\|(\U_d^{(\beta)} \otimes \U_d^{(\beta)})\left(\tfrac{1}{2}\sigma_d - \tfrac{1}{2}\alpha_d\right)\right\|_1
+\end{equation}
+reveals a sharp qualitative contrast between complex and real quantum mechanics.
+
+\begin{theorem}[Exact Bipartite Werner Laws and Real Strict Sub-Multiplicativity]
+\label{thm:werner}
+For $\F \in \{\R, \C\}$ ($\beta \in \{1, 2\}$) and every integer $d \ge 2$,
+\begin{equation}
+  \label{eq:W-exact}
+  W_d^{(\beta)} \;=\; \frac{4d}{\beta(d^2-1)\,B\bigl(\frac{\beta}{2}, \frac{\beta(d-1)}{2}\bigr)}\,d^{-\beta/2}\left(1 - \frac{1}{d}\right)^{\beta(d-1)/2}.
+\end{equation}
+In particular:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Complex bipartite Werner law ($\beta = 2$):} For every $d \ge 2$,
+  \begin{equation}
+    \label{eq:W-complex}
+    W_d^{(2)} \;=\; \frac{2}{d+1}\left(1 - \frac{1}{d}\right)^{d-1},
+    \qquad
+    W_d^{(2)} \;>\; \lambda(\U_d^{\C})^2,
+    \qquad
+    \lim_{d \to \infty}\frac{W_d^{(2)}}{\lambda(\U_d^{\C})^2} \;=\; \frac{\pi}{e} \approx 1.155727.
+  \end{equation}
+  Hence $\lambda(\U_d^{\C} \otimes \U_d^{\C}) \le \frac{2}{d+1}(1 - 1/d)^{d-1}$, sharpening the upper bound on $\lambda(\U_d^{\C} \otimes \U_d^{\C})$ in \eqref{eq:mww-chain} by the exact factor $(1 - 1/d)^{d-1} \to e^{-1} \approx 0.367879$ relative to $\frac{2}{d+1}$.
+  \item[\emph{(ii)}] \textbf{Real bipartite Werner law and strict sub-multiplicativity ($\beta = 1$):} At $d = 2$, $W_2^{(1)} = \frac{4}{3\pi} > \frac{4}{\pi^2} = \lambda(\U_2^{\R})^2$. By contrast, for \emph{every} integer $d \ge 3$,
+  \begin{equation}
+    \label{eq:real-submult}
+    \lambda(\U_d^{\R} \otimes \U_d^{\R}) \;\le\; W_d^{(1)} \;<\; \frac{1}{d} \;\le\; \lambda(\U_d^{\R})^2,
+    \qquad
+    \lim_{d \to \infty}\frac{W_d^{(1)}}{\lambda(\U_d^{\R})^2} \;=\; \sqrt{\frac{\pi}{2e}} \approx 0.760173.
+  \end{equation}
+  Thus the real uniform-POVM distinguishability constant is strictly sub-multiplicative under tensor products for every $d \ge 3$, with a sharp sign reversal between $d = 2$ and $d = 3$.
+\end{enumerate}
+\end{theorem}
+
+The remainder of the paper is organized as follows. Sections~\ref{sec:thm1} through~\ref{sec:thm5} give complete, self-contained analytical proofs of Theorems~\ref{thm:main-mww} through~\ref{thm:werner}, accompanied by exact numerical tables and figures. Section~\ref{sec:verification} documents the four-layer computational and formal verification architecture with exact scope delineation, and Appendix~\ref{app:certs} provides the standalone manifest of rational certificates and Lean~4.36.0 theorem identifiers.
+
+% ============================================================================
+\section{Exact Collapse, Resolution, and Global Uniqueness (Theorem~\ref{thm:main-mww})}
+\label{sec:thm1}
+
+We begin with the probabilistic representation of the uniform-POVM $L^1$ norm, which bypasses the double sum \eqref{eq:mww-double-sum} altogether and exposes the exact single-term collapse \eqref{eq:F-closed}.
+
+\begin{lemma}[Exponential Representation and Beta MAD]
+\label{lem:gamma-beta}
+Let $\xi = \diag(\mu_1, \dots, \mu_d)$ be any real diagonal $d \times d$ matrix, and let $X_1, \dots, X_d$ be independent $\mathrm{Exp}(1)$ random variables. Then
+\begin{equation}
+  \label{eq:exp-rep}
+  \|\U_d(\xi)\|_1 \;=\; \E\left|\sum_{j=1}^d \mu_j X_j\right|.
+\end{equation}
+Furthermore, if $U \sim \mathrm{Beta}(x, y)$ with parameters $x, y > 0$ and mean $\mu = \frac{x}{x+y}$, then
+\begin{equation}
+  \label{eq:beta-mad}
+  \E\bigl|U - \mu\bigr| \;=\; \frac{2}{(x+y)\,B(x, y)}\,\mu^x (1-\mu)^y.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $Z = (Z_1, \dots, Z_d) \sim \mathcal{CN}(0, I_d)$ be a standard complex Gaussian vector in $\C^d$. Then $X_j := |Z_j|^2 \stackrel{\mathrm{i.i.d.}}{\sim} \mathrm{Exp}(1)$, their sum $S := \sum_{j=1}^d X_j \sim \mathrm{Gamma}(d, 1)$ has expectation $\E[S] = d$, and the normalized vector $\psi := Z / \sqrt{S}$ is Haar-uniform on $\mathbb{S}^{2d-1}$ and independent of $S$. By \eqref{eq:U-bias},
+\[
+  \|\U_d(\xi)\|_1
+  \;=\; d\,\E\left|\sum_{j=1}^d \mu_j \frac{X_j}{S}\right|
+  \;=\; \E[S]\,\E\left|\frac{1}{S}\sum_{j=1}^d \mu_j X_j\right|
+  \;=\; \E\left|\sum_{j=1}^d \mu_j X_j\right|,
+\]
+proving \eqref{eq:exp-rep}. For \eqref{eq:beta-mad}, since $\E[U - \mu] = 0$, we have $\E|U - \mu| = 2\int_\mu^1 (u - \mu)\frac{u^{x-1}(1-u)^{y-1}}{B(x,y)}\,du$. Direct differentiation yields
+\begin{equation}
+  \label{eq:ibp-beta}
+  \frac{d}{du}\bigl[-u^x (1-u)^y\bigr]
+  \;=\; -x u^{x-1}(1-u)^y + y u^x (1-u)^{y-1}
+  \;=\; (x+y)\,u^{x-1}(1-u)^{y-1}(u - \mu).
+\end{equation}
+Integrating \eqref{eq:ibp-beta} over $u \in [\mu, 1]$ gives $\int_\mu^1 (u - \mu)u^{x-1}(1-u)^{y-1}\,du = \frac{1}{x+y}\mu^x(1-\mu)^y$, and multiplying by $\frac{2}{B(x,y)}$ gives \eqref{eq:beta-mad}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-mww}]
+\textbf{Exact collapse \eqref{eq:F-closed}.}
+Fix integers $a, b \ge 1$ and $d \ge a + b$, and consider $\xi_{a,b} = \frac{1}{2a}P_a - \frac{1}{2b}P_b$ with orthogonal projections $P_a, P_b$ of ranks $a, b$ ($P_a P_b = 0$). By unitary invariance we may take $P_a = \diag(1_a, 0_{d-a})$ and $P_b = \diag(0_a, 1_b, 0_{d-a-b})$. In \eqref{eq:exp-rep}, the $d-a-b$ zero eigenvalues drop out identically, leaving
+\begin{equation}
+  \label{eq:F-gamma}
+  \|\U_d(\xi_{a,b})\|_1
+  \;=\; \E\left|\frac{G_a}{2a} - \frac{G_b}{2b}\right|,
+\end{equation}
+where $G_a := \sum_{i=1}^a X_i \sim \mathrm{Gamma}(a, 1)$ and $G_b := \sum_{j=a+1}^{a+b} X_j \sim \mathrm{Gamma}(b, 1)$ are independent. For $d = a + b$, Lemma~23 of \cite{MatthewsWehnerWinter2009} identifies the left-hand side of \eqref{eq:F-gamma} with the double sum $F(a,b)$ in \eqref{eq:mww-double-sum}. Now let $S_{ab} := G_a + G_b \sim \mathrm{Gamma}(a+b, 1)$ and $U := G_a / S_{ab}$. By standard Gamma-Beta independence, $U \sim \mathrm{Beta}(a, b)$ is independent of $S_{ab}$ and $\E[S_{ab}] = a + b$. Setting $p := \frac{a}{a+b}$, we have $\frac{U}{2a} - \frac{1-U}{2b} = \frac{a+b}{2ab}(U - p)$. Substituting into \eqref{eq:F-gamma} and applying \eqref{eq:beta-mad} with $x=a$, $y=b$, $B(a,b) = \frac{(a-1)!(b-1)!}{(a+b-1)!}$ yields
+\begin{align*}
+  F(a, b)
+  &\;=\; \frac{(a+b)^2}{2ab}\,\E|U - p|
+   \;=\; \frac{(a+b)^2}{2ab}\cdot\frac{2}{(a+b)\,B(a,b)}\,p^a(1-p)^b \\
+  &\;=\; \binom{a+b}{a}\left(\frac{a}{a+b}\right)^a\left(\frac{b}{a+b}\right)^b,
+\end{align*}
+which proves \eqref{eq:F-closed} for all $a, b \ge 1$.
+
+\textbf{Parts (i) and (ii): Exact step ratios and strict monotonicities.}
+Let $g(x) := (1 + 1/x)^x$ for $x > 0$. By the strict inequality $\ln(1 + t) > \frac{t}{1+t}$ for $t > 0$,
+\[
+  \frac{d}{dx}\ln g(x) \;=\; \ln\left(1 + \frac{1}{x}\right) - \frac{1}{x+1} \;>\; 0,
+\]
+so $g$ is strictly increasing on $(0, \infty)$. For integers $a, b \ge 1$ with $a < b - 1$, direct cancellation of $(a+b)!/(a+b)^{a+b}$ in \eqref{eq:F-closed} gives
+\[
+  \frac{F(a+1, b-1)}{F(a, b)}
+  \;=\; \frac{b}{a+1}\cdot\frac{(a+1)^{a+1}(b-1)^{b-1}}{a^a b^b}
+  \;=\; \frac{(a+1)^a/a^a}{b^{b-1}/(b-1)^{b-1}}
+  \;=\; \frac{g(a)}{g(b-1)} \;<\; 1,
+\]
+proving \eqref{eq:ratio-balanced}. Similarly, for any $a, b \ge 1$,
+\begin{align*}
+  \frac{F(a+1, b)}{F(a, b)}
+  &\;=\; \frac{a+b+1}{a+1}\cdot\frac{(a+1)^{a+1}}{a^a}\cdot\frac{(a+b)^{a+b}}{(a+b+1)^{a+b+1}} \\
+  &\;=\; \frac{(1 + 1/a)^a}{(1 + 1/(a+b))^{a+b}}
+   \;=\; \frac{g(a)}{g(a+b)} \;<\; 1,
+\end{align*}
+and by symmetry $F(a, b) = F(b, a)$ we also have $F(a, b+1)/F(a, b) = g(b)/g(a+b) < 1$, proving \eqref{eq:ratio-comp}.
+
+\textbf{Part (iii): Exact value, dimension monotonicity, and global uniqueness.}
+From \eqref{eq:ratio-balanced} and symmetry $F(a, d-a) = F(d-a, a)$, the function $a \mapsto F(a, d-a)$ on $\{1, \dots, d-1\}$ is strictly decreasing for $a \le \lfloor d/2 \rfloor$ and strictly increasing for $a \ge \lceil d/2 \rceil$, hence is uniquely minimized at $a \in \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$, establishing \eqref{eq:lambda-exact}. Moreover, for every $d \ge 2$,
+\[
+  \lambda(\U_{d+1})
+  \;=\; F\bigl(\lfloor (d+1)/2 \rfloor, \lceil (d+1)/2 \rceil\bigr)
+  \;<\; F\bigl(\lfloor d/2 \rfloor, \lceil d/2 \rceil\bigr)
+  \;=\; \lambda(\U_d)
+\]
+by \eqref{eq:ratio-comp}, because moving from $d$ to $d+1$ increments exactly one of $\lfloor d/2 \rfloor, \lceil d/2 \rceil$ by $1$ while holding the other fixed.
+
+It remains to prove strict global uniqueness of the minimizers \eqref{eq:unique-minimizer}. Let $\xi = \xi^\dagger$ on $\C^d$ satisfy $\Tr(\xi) = 0$ and $\|\xi\|_1 = 1$. By unitary invariance we may assume $\xi = \diag(\mu_1, \dots, \mu_d)$ with $\mu_1 \ge \dots \ge \mu_a > 0 > \mu_{a+1} \ge \dots \ge \mu_{a+b}$ and $\mu_j = 0$ for $j > a+b$, where $a, b \ge 1$, $a + b \le d$, $\sum_{i=1}^a \mu_i = \frac{1}{2}$, and $\sum_{j=a+1}^{a+b} (-\mu_j) = \frac{1}{2}$. Let $G := S_a \times S_b$ act on $\C^d$ by unitary permutation matrices $U_\pi$ permuting coordinates $\{1, \dots, a\}$ and $\{a+1, \dots, a+b\}$ independently while fixing $\{a+b+1, \dots, d\}$. The orbit average is
+\[
+  \bar\xi \;:=\; \frac{1}{|G|}\sum_{\pi \in G} U_\pi \xi U_\pi^\dagger \;=\; \frac{1}{2a}P_a - \frac{1}{2b}P_b,
+\]
+where $P_a, P_b$ project onto $\mathrm{span}\{e_1, \dots, e_a\}$ and $\mathrm{span}\{e_{a+1}, \dots, e_{a+b}\}$. By unitary invariance of $\U_d$ and the triangle inequality applied pointwise on $\mathbb{S}^{2d-1}$,
+\begin{equation}
+  \label{eq:symm-chain}
+  \|\U_d(\xi)\|_1
+  \;=\; \frac{1}{|G|}\sum_{\pi \in G} d\int_{\mathbb{S}^{2d-1}} \bigl|\langle\psi|U_\pi \xi U_\pi^\dagger|\psi\rangle\bigr|\,d\psi
+  \;\ge\; d\int_{\mathbb{S}^{2d-1}} \bigl|\langle\psi|\bar\xi|\psi\rangle\bigr|\,d\psi
+  \;=\; F(a, b).
+\end{equation}
+By \eqref{eq:ratio-comp}, if $a + b < d$ then $F(a, b) > F(d - b, b) \ge \lambda(\U_d)$ strictly. By \eqref{eq:ratio-balanced}, if $a + b = d$ and $a \notin \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$, then $F(a, b) > \lambda(\U_d)$ strictly. Thus equality $\|\U_d(\xi)\|_1 = \lambda(\U_d)$ forces $a + b = d$ and $a \in \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$.
+
+Finally, suppose $\xi \neq \bar\xi$. Replacing $\xi$ by $-\xi$ if necessary, we have $\mu_1 > \mu_2 > 0$ and $\mu_k < 0$ for $k := a + 1$. Let $\tau = (1\; 2) \in G$ be the transposition swapping coordinates $1$ and $2$, and choose the unit vector $\psi^* \in \mathbb{S}^{2d-1}$ with $|\psi^*_1|^2 = t^*$, $|\psi^*_k|^2 = 1 - t^*$, and $\psi^*_j = 0$ for $j \notin \{1, k\}$, where
+\[
+  t^* \;:=\; \frac{|\mu_k|}{|\mu_k| + \frac{1}{2}(\mu_1 + \mu_2)} \;\in\; (0, 1).
+\]
+Direct substitution gives
+\begin{align*}
+  \langle\psi^*|\xi|\psi^*\rangle
+  &\;=\; \mu_1 t^* + \mu_k(1 - t^*)
+   \;=\; \frac{|\mu_k|(\mu_1 - \mu_2)}{2|\mu_k| + \mu_1 + \mu_2} \;>\; 0, \\
+  \langle\psi^*|U_\tau \xi U_\tau^\dagger|\psi^*\rangle
+  &\;=\; \mu_2 t^* + \mu_k(1 - t^*)
+   \;=\; -\frac{|\mu_k|(\mu_1 - \mu_2)}{2|\mu_k| + \mu_1 + \mu_2} \;<\; 0.
+\end{align*}
+By continuity of $\psi \mapsto \langle\psi|U_\pi \xi U_\pi^\dagger|\psi\rangle$ on $\mathbb{S}^{2d-1}$, there exists an open neighborhood $V \subset \mathbb{S}^{2d-1}$ of $\psi^*$ (having strictly positive Haar measure) on which $z_{\mathrm{id}}(\psi) := \langle\psi|\xi|\psi\rangle > 0$ and $z_\tau(\psi) := \langle\psi|U_\tau \xi U_\tau^\dagger|\psi\rangle < 0$ simultaneously. For every $\psi \in V$,
+\begin{align*}
+  \left|\sum_{\pi \in G} z_\pi(\psi)\right|
+  &\;\le\; |z_{\mathrm{id}}(\psi) + z_\tau(\psi)| + \sum_{\pi \notin \{\mathrm{id}, \tau\}} |z_\pi(\psi)| \\
+  &\;<\; |z_{\mathrm{id}}(\psi)| + |z_\tau(\psi)| + \sum_{\pi \notin \{\mathrm{id}, \tau\}} |z_\pi(\psi)|
+   \;=\; \sum_{\pi \in G} |z_\pi(\psi)|,
+\end{align*}
+so the inequality in \eqref{eq:symm-chain} is strict. Thus $\|\U_d(\xi)\|_1 = \lambda(\U_d)$ implies $\xi = \bar\xi$, completing the proof.
+\end{proof}
+
+\begin{example}[Explicit $d = 3$ Uniqueness Gap]
+\label{ex:d3-gap}
+For the non-uniform traceless Hermitian operator $\xi = \diag(1/3, 1/6, -1/2)$ on $\C^3$ (which has the optimal rank split $(a, b) = (2, 1)$ and $\|\xi\|_1 = 1$), Lemma~\ref{lem:gamma-beta} gives $\|\U_3(\xi)\|_1 = \E|Z|$ with $Z = \frac{1}{3}X_1 + \frac{1}{6}X_2 - \frac{1}{2}X_3$ and $\E[Z] = 0$. Since $X_3 \sim \mathrm{Exp}(1)$ obeys $\E[(c X_3 - y)_+] = c\,e^{-y/c}$ for $c > 0$ and $y \ge 0$, conditioning on $(X_1, X_2)$ yields
+\[
+  \|\U_3(\xi)\|_1
+  \;=\; 2\,\E\bigl[(\tfrac{1}{2}X_3 - \tfrac{1}{3}X_1 - \tfrac{1}{6}X_2)_+\bigr]
+  \;=\; \E\bigl[e^{-\frac{2}{3}X_1}\bigr]\,\E\bigl[e^{-\frac{1}{3}X_2}\bigr]
+  \;=\; \frac{1}{(1 + 2/3)(1 + 1/3)}
+  \;=\; \frac{9}{20},
+\]
+strictly exceeding $\lambda(\U_3) = F(2, 1) = \frac{4}{9}$ by the exact rational margin $\frac{9}{20} - \frac{4}{9} = \frac{1}{180}$.
+\end{example}
+
+% ============================================================================
+\section{Parity Interlacing, Sharp Bounds, and the Sawtooth (Theorem~\ref{thm:parity})}
+\label{sec:thm2}
+
+We recall Robbins' refinement of Stirling's formula \cite{Robbins1955} and Binet's first integral bound for the Stirling remainder $R(x) := \ln\Gamma(x+1) - \bigl(x\ln x - x + \frac{1}{2}\ln(2\pi x)\bigr)$: for every positive integer $n \ge 1$ and every real $x > 0$,
+\begin{equation}
+  \label{eq:robbins-binet}
+  \frac{1}{12n + 1} \;<\; R(n) \;<\; \frac{1}{12n},
+  \qquad\text{and}\qquad
+  \frac{1}{12x} - \frac{1}{360 x^3} \;<\; R(x) \;<\; \frac{1}{12x},
+\end{equation}
+with $R(x) = \int_0^\infty \bigl(\frac{1}{e^t - 1} - \frac{1}{t} + \frac{1}{2}\bigr)\frac{e^{-xt}}{t}\,dt$ strictly decreasing on $(0, \infty)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:parity}]
+\textbf{Part (i): Even bounds \eqref{eq:even-bounds}.}
+For $d = 2m$ ($m \ge 1$), set $L_m := \lambda(\U_{2m}) = \binom{2m}{m}2^{-2m}$. Notice the recurrence $L_{m+1}/L_m = \frac{2m+1}{2m+2}$, while Wallis's product implies $\lim_{m \to \infty} m L_m^2 = \frac{1}{\pi}$. Define the sequences
+\[
+  u_m \;:=\; \left(2m + \frac{1}{2}\right) L_m^2,
+  \qquad
+  v_m \;:=\; \left(2m + \frac{1}{2} + \frac{1}{8m}\right) L_m^2.
+\]
+Both $u_m$ and $v_m$ converge to $\frac{2}{\pi}$ as $m \to \infty$. For every $m \ge 1$,
+\[
+  \frac{u_{m+1}}{u_m} \;=\; \frac{(2m+1)^2 (4m+5)}{(2m+2)^2 (4m+1)}
+  \;=\; 1 + \frac{1}{(2m+2)^2 (4m+1)} \;>\; 1,
+\]
+by the polynomial identity $(2m+1)^2(4m+5) - (2m+2)^2(4m+1) = 1$. Hence $u_m$ is strictly increasing and $u_m < \lim_{k\to\infty} u_k = \frac{2}{\pi}$, giving $\lambda(\U_{2m}) < \sqrt{2/(\pi(2m+1/2))}$. Similarly,
+\begin{align*}
+  \frac{v_{m+1}}{v_m}
+  &\;=\; \frac{(2m+1)^2\bigl(16(m+1)^2 + 4(m+1) + 1\bigr) m}{(2m+2)^2(16m^2 + 4m + 1)(m+1)} \\
+  &\;=\; 1 - \frac{4m^2 + 7m + 4}{(2m+2)^2(16m^2 + 4m + 1)(m+1)} \;<\; 1,
+\end{align*}
+since $(2m+2)^2(16m^2+4m+1)(m+1) - (2m+1)^2(16(m+1)^2+4(m+1)+1)m = 4m^2 + 7m + 4 > 0$. Thus $v_m$ is strictly decreasing and $v_m > \frac{2}{\pi}$, proving \eqref{eq:even-bounds}.
+
+\textbf{Part (i): Odd bounds \eqref{eq:odd-bounds}.}
+For odd $d = 2m + 1 \ge 3$, expressing the factorials in \eqref{eq:lambda-exact} via Stirling's remainder $R(n)$ gives
+\begin{equation}
+  \label{eq:odd-log-exact}
+  \ln\frac{\lambda(\U_d)}{\sqrt{2/(\pi d)}}
+  \;=\; -\frac{1}{2}\ln\left(1 - \frac{1}{d^2}\right) + R(d) - R\!\left(\frac{d-1}{2}\right) - R\!\left(\frac{d+1}{2}\right).
+\end{equation}
+For the lower bound in \eqref{eq:odd-bounds}, we apply the elementary bounds $\frac{1}{2}\ln\bigl(1 + \frac{1}{2d}\bigr) > \frac{1}{4d} - \frac{1}{16d^2}$ (from $\ln(1+x) > x - x^2/2$ for $x > 0$), $-\frac{1}{2}\ln(1 - 1/d^2) > \frac{1}{2d^2}$, and \eqref{eq:robbins-binet} in the form $R(d) > \frac{1}{12d+1} = \frac{1}{12d} - \frac{1}{12d(12d+1)} > \frac{1}{12d} - \frac{1}{144d^2}$ together with $R((d-1)/2) + R((d+1)/2) < \frac{1}{6(d-1)} + \frac{1}{6(d+1)} = \frac{d}{3(d^2-1)}$:
+\begin{align*}
+  \ln\frac{\lambda(\U_d)}{\sqrt{2/(\pi(d+1/2))}}
+  &\;=\; \frac{1}{2}\ln\left(1 + \frac{1}{2d}\right) - \frac{1}{2}\ln\left(1 - \frac{1}{d^2}\right) + R(d) - R\!\left(\frac{d-1}{2}\right) - R\!\left(\frac{d+1}{2}\right) \\
+  &\;>\; \left(\frac{1}{4d} - \frac{1}{16d^2}\right) + \frac{1}{2d^2} + \left(\frac{1}{12d} - \frac{1}{144d^2}\right) - \frac{d}{3(d^2-1)} \\
+  &\;=\; \frac{1}{3d} - \frac{d}{3(d^2-1)} + \frac{31}{72d^2}
+  \;=\; \frac{31(d^2 - 1) - 24d}{72 d^2 (d^2 - 1)} \;>\; 0,
+\end{align*}
+because $31(d^2 - 1) - 24d > 0$ for every $d \ge 2$ (for $d \ge 2$, $31 d^2 \ge 62 d > 24 d + 31$). This proves the lower bound in \eqref{eq:odd-bounds}.
+
+For the upper bound in \eqref{eq:odd-bounds}, apply $-\ln(1 - x) < \frac{x}{1-x}$ at $x = 1/d^2$ together with \eqref{eq:robbins-binet} in \eqref{eq:odd-log-exact}:
+\begin{align*}
+  \ln\frac{\lambda(\U_d)}{\sqrt{2/(\pi d)}}
+  &\;<\; \frac{1}{2(d^2 - 1)} + \frac{1}{12d} - \frac{1}{6(d-1) + 1} - \frac{1}{6(d+1) + 1} \\
+  &\;=\; -\frac{108 d^4 - 204 d^3 - 145 d^2 + 198 d - 35}{12 d (d^2 - 1)(6d - 5)(6d + 7)}.
+\end{align*}
+Writing $d = k + 3$ ($k \ge 0$), the numerator expands as
+\[
+  108 k^4 + 1092 k^3 + 3851 k^2 + 5484 k + 2494 \;>\; 0,
+\]
+so $\lambda(\U_d) < \sqrt{2/(\pi d)}$ for every odd $d \ge 3$. Comparing \eqref{eq:even-bounds} and \eqref{eq:odd-bounds} immediately yields strict parity interlacing across $d \mapsto \sqrt{2/(\pi(d+1/2))}$.
+
+\textbf{Part (ii): Parity-split asymptotic expansions \eqref{eq:asymp-even}-\eqref{eq:asymp-odd}.}
+From the Stirling asymptotic series $R(x) = \frac{1}{12x} - \frac{1}{360 x^3} + O(x^{-5})$, for even $d$ we obtain
+\begin{align*}
+  \ln\frac{\lambda(\U_d)}{\sqrt{2/(\pi d)}}
+  &\;=\; R(d) - 2R(d/2) \\
+  &\;=\; \left(\frac{1}{12} - \frac{1}{3}\right)\frac{1}{d} + \left(-\frac{1}{360} + \frac{16}{360}\right)\frac{1}{d^3} + O(d^{-5})
+   \;=\; -\frac{1}{4d} + \frac{1}{24 d^3} + O(d^{-5}).
+\end{align*}
+Exponentiating gives \eqref{eq:asymp-even}, since $\frac{1}{2}\bigl(-\frac{1}{4}\bigr)^2 = \frac{1}{32}$, $\frac{1}{24} - \frac{1}{384} = \frac{5}{128}$, and $-\frac{1}{4}\cdot\frac{1}{24} + \frac{1}{24\cdot 256} = -\frac{21}{2048}$. For odd $d$, substituting $-\frac{1}{2}\ln(1 - 1/d^2) = \frac{1}{2d^2} + \frac{1}{4d^4} + O(d^{-6})$ and
+\[
+  R(d) - R\!\left(\frac{d-1}{2}\right) - R\!\left(\frac{d+1}{2}\right)
+  \;=\; \frac{1}{12d} - \frac{d}{3(d^2-1)} + \frac{1}{24 d^3} + O(d^{-5})
+  \;=\; -\frac{1}{4d} - \frac{7}{24 d^3} + O(d^{-5})
+\]
+into \eqref{eq:odd-log-exact} yields $\ln\bigl(\lambda(\U_d)/\sqrt{2/(\pi d)}\bigr) = -\frac{1}{4d} + \frac{1}{2d^2} - \frac{7}{24 d^3} + \frac{1}{4 d^4} + O(d^{-5})$, whose exponential is \eqref{eq:asymp-odd} with coefficients $\frac{1}{2} + \frac{1}{32} = \frac{17}{32}$, $-\frac{7}{24} - \frac{1}{8} - \frac{1}{384} = -\frac{161}{384}$, and $\frac{1}{4} + \frac{7}{96} + \frac{1}{8} + \frac{1}{64} + \frac{1}{6144} = \frac{2849}{6144}$.
+
+\textbf{Part (iii): Sawtooth inequality \eqref{eq:sawtooth}.}
+Fix $m \ge 1$. Using \eqref{eq:odd-log-exact} at $d = 2m+1$ and the even identity $\ln\bigl(\lambda(\U_{2m+2})/\sqrt{2/(\pi(2m+2))}\bigr) = R(2m+2) - 2R(m+1)$, we obtain
+\begin{align*}
+  \Delta_m
+  &\;:=\; \ln\frac{\sqrt{2m+1}\,\lambda(\U_{2m+1})}{\sqrt{2m+2}\,\lambda(\U_{2m+2})} \\
+  &\;=\; -\frac{1}{2}\ln\left(1 - \frac{1}{(2m+1)^2}\right) + R(2m+1) - R(2m+2) + R(m+1) - R(m).
+\end{align*}
+Because $R$ is strictly decreasing on $(0, \infty)$, $R(2m+1) - R(2m+2) > 0$. Applying $-\frac{1}{2}\ln\bigl(1 - (2m+1)^{-2}\bigr) > \frac{1}{2(2m+1)^2}$ and the Binet bounds \eqref{eq:robbins-binet} to $R(m+1) - R(m)$ yields
+\begin{align*}
+  \Delta_m
+  &\;>\; \frac{1}{2(2m+1)^2} + \left(\frac{1}{12(m+1)} - \frac{1}{360(m+1)^3}\right) - \frac{1}{12m} \\
+  &\;=\; \frac{6m(m+1) - (2m+1)^2}{12m(m+1)(2m+1)^2} - \frac{1}{360(m+1)^3}.
+\end{align*}
+Since $6m(m+1) - (2m+1)^2 = 2m^2 + 2m - 1 > 0$, we have $\Delta_m > 0$ provided
+\[
+  30(m+1)^2 (2m^2 + 2m - 1) \;>\; m(2m+1)^2.
+\]
+Expanding both sides gives $30(m+1)^2(2m^2+2m-1) - m(2m+1)^2 = 60 m^4 + 176 m^3 + 146 m^2 - m - 30 > 0$ for every $m \ge 1$ (since $60m^4 + 176m^3 + 146m^2 \ge 382m^2 > m + 30$). Thus $\Delta_m > 0$, proving \eqref{eq:sawtooth}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact values of $\lambda(\U_d)$, scaled values $\sqrt{d}\,\lambda(\U_d)$, the parity separator $S(d) := \sqrt{2/(\pi(d+1/2))}$, and the effective $O(d^{-2})$ coefficient $c_2^{\mathrm{eff}}(d) := d^2\bigl(\lambda(\U_d)/\sqrt{2/(\pi d)} - 1 + \frac{1}{4d}\bigr)$ converging to $1/32 = 0.03125$ (even $d$) and $17/32 = 0.53125$ (odd $d$). Exact fractions for $d \le 20$ are certified in \texttt{verify\_zero\_float.py}; decimal columns are verified to 50 digits in \texttt{hp\_check.py}.}
+\label{tab:parity}
+\small
+\begin{tabular}{@{}r l c c c c@{}}
+\toprule
+$d$ & Exact $\lambda(\U_d)$ & $\lambda(\U_d)$ & $\sqrt{d}\,\lambda(\U_d)$ & $S(d)$ & $c_2^{\mathrm{eff}}(d)$ \\
+\midrule
+2  & $1/2$               & $0.5000000000$ & $0.7071067812$ & $0.5046265044$ & $0.04490770$ \\
+3  & $4/9$               & $0.4444444444$ & $0.7698003589$ & $0.4264872372$ & $0.43321505$ \\
+4  & $3/8$               & $0.3750000000$ & $0.7500000000$ & $0.3761263890$ & $0.03976965$ \\
+5  & $216/625$           & $0.3456000000$ & $0.7727850930$ & $0.3402191199$ & $0.46356205$ \\
+6  & $5/16$              & $0.3125000000$ & $0.7654655446$ & $0.3129560727$ & $0.03727639$ \\
+7  & $34560/117649$      & $0.2937551530$ & $0.7772030813$ & $0.2913462482$ & $0.47990086$ \\
+8  & $35/128$            & $0.2734375000$ & $0.7733980419$ & $0.2736721466$ & $0.03588478$ \\
+9  & $11200000/43046721$ & $0.2601824190$ & $0.7805472570$ & $0.2588679347$ & $0.48994388$ \\
+10 & $63/256$            & $0.2460937500$ & $0.7782167679$ & $0.2462325212$ & $0.03500772$ \\
+20 & $46189/262144$      & $0.1761970520$ & $0.7879771714$ & $0.1762232194$ & $0.03317153$ \\
+21 & (rational in $\Q$)  & $0.1722421778$ & $0.7893128177$ & $0.1720762098$ & $0.51229871$ \\
+50 & (rational in $\Q$)  & $0.1122751727$ & $0.7939053595$ & $0.1122779236$ & $0.03202676$ \\
+51 & (rational in $\Q$)  & $0.1112009829$ & $0.7941338606$ & $0.1111825030$ & $0.52320458$ \\
+100 & (rational in $\Q$) & $0.0795892374$ & $0.7958923739$ & $0.0795897299$ & $0.03163955$ \\
+101 & (rational in $\Q$) & $0.0792000678$ & $0.7959508303$ & $0.0791966917$ & $0.52714391$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_parity_dyson.pdf}
+\caption{(a) Exact parity interlacing and odd-to-even sawtooth of $\sqrt{d}\,\lambda(\U_d)$ across the separator $\sqrt{2d/(\pi(d+1/2))}$ (Theorem~\ref{thm:parity}). (b) Strict Dyson-index hierarchy $\lambda(\U_d^{\R}) > \lambda(\U_d^{\C}) > \lambda(\U_d^{\HH})$ with asymptotic ratios $\sqrt{2}$ and $1/\sqrt{2}$ (Theorem~\ref{thm:dyson}).}
+\label{fig:parity-dyson}
+\end{figure}
+
+% ============================================================================
+\section{Unified Dyson-Index Extension and Hierarchy (Theorem~\ref{thm:dyson})}
+\label{sec:thm3}
+
+We now show that all monotonicity laws of Theorem~\ref{thm:main-mww}, together with the division-ring hierarchy $\R > \C > \HH$, follow from the strict convexity of a single one-variable function $\phi(u) = u\ln u - \ln\Gamma(u+1)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:dyson}]
+\textbf{Part (i): Exact Dyson-index representation.}
+For $\F \in \{\R, \C, \HH\}$ with $\beta = \dim_{\R}\F \in \{1, 2, 4\}$, every self-adjoint operator $\xi$ on $\F^d$ has real eigenvalues $\mu_1, \dots, \mu_d$ and is diagonalized by $G_d(\F) \in \{O(d), U(d), Sp(d)\}$. If $Z = (Z_1, \dots, Z_d) \in \F^d$ has independent standard $\F$-Gaussian coordinates (each coordinate consisting of $\beta$ independent real $\mathcal{N}(0, 1/2)$ components), then $X_j := |Z_j|^2 \stackrel{\mathrm{i.i.d.}}{\sim} \mathrm{Gamma}(\beta/2, 1)$, $S := \sum_{j=1}^d X_j \sim \mathrm{Gamma}(\beta d/2, 1)$ has $\E[S] = \beta d/2$, and $\psi := Z/\sqrt{S}$ is Haar-uniform on $\mathbb{S}^{\beta d - 1} \subset \F^d$ and independent of $S$. Hence
+\[
+  \|\U_d^{\F}(\xi)\|_1
+  \;=\; d\,\E\left|\sum_{j=1}^d \mu_j \frac{X_j}{S}\right|
+  \;=\; \frac{2}{\beta}\,\E\left|\sum_{j=1}^d \mu_j X_j\right|.
+\]
+For $\xi_{a,b} = \frac{1}{2a}P_a - \frac{1}{2b}P_b$, let $x := \beta a/2$, $y := \beta b/2$, and $s := x + y = \beta(a+b)/2$. Then $G_a := \sum_{i=1}^a X_i \sim \mathrm{Gamma}(x, 1)$ and $G_b := \sum_{j=a+1}^{a+b} X_j \sim \mathrm{Gamma}(y, 1)$ are independent, $S_{ab} := G_a + G_b \sim \mathrm{Gamma}(s, 1)$ has $\E[S_{ab}] = s$, and $U := G_a/S_{ab} \sim \mathrm{Beta}(x, y)$ is independent of $S_{ab}$. Using $\frac{2}{\beta}\bigl(\frac{G_a}{2a} - \frac{G_b}{2b}\bigr) = \frac{1}{2}\bigl(\frac{G_a}{x} - \frac{G_b}{y}\bigr) = \frac{s\,S_{ab}}{2xy}(U - \frac{x}{s})$ and applying Lemma~\ref{lem:gamma-beta}, equation~\eqref{eq:beta-mad}, gives
+\begin{align*}
+  \|\U_d^{\F}(\xi_{a,b})\|_1
+  &\;=\; \frac{s^2}{2xy}\cdot\frac{2}{s\,B(x, y)}\left(\frac{x}{s}\right)^x\left(\frac{y}{s}\right)^y
+   \;=\; \frac{s\,\Gamma(s)}{x\Gamma(x)\,y\Gamma(y)}\left(\frac{x}{s}\right)^x\left(\frac{y}{s}\right)^y \\
+  &\;=\; \frac{\Gamma(s+1)}{\Gamma(x+1)\Gamma(y+1)}\left(\frac{a}{a+b}\right)^x\left(\frac{b}{a+b}\right)^y,
+\end{align*}
+which is \eqref{eq:F-dyson}.
+
+\textbf{Part (ii): Strict convexity of $\phi$ and universal balanced-split optimality.}
+Taking logarithms of \eqref{eq:F-dyson} with $x = \beta a/2$, $y = \beta b/2$, $s = x + y$, we obtain
+\[
+  \ln F^{(\beta)}(a, b)
+  \;=\; x\ln x - \ln\Gamma(x+1) + y\ln y - \ln\Gamma(y+1) - s\ln s + \ln\Gamma(s+1)
+  \;=\; \phi(x) + \phi(y) - \phi(x+y).
+\]
+On $(0, \infty)$, $\phi'(u) = \ln u + 1 - \psi(u+1)$ and $\phi''(u) = \frac{1}{u} - \psi_1(u+1)$, where the trigamma series satisfies
+\[
+  \psi_1(u+1) \;=\; \sum_{n=1}^\infty \frac{1}{(u+n)^2} \;<\; \int_0^\infty \frac{dt}{(u+t)^2} \;=\; \frac{1}{u},
+\]
+because $t \mapsto (u+t)^{-2}$ is strictly decreasing on $[0, \infty)$. Therefore $\phi''(u) > 0$ on $(0, \infty)$, so $\phi$ is strictly convex and $\phi'$ is strictly increasing on $(0, \infty)$.
+
+Three consequences follow immediately for every real $\beta > 0$:
+\begin{enumerate}
+  \item For fixed $d \ge 2$ and real $a \in (0, d)$, $\frac{\partial}{\partial a}\ln F^{(\beta)}(a, d-a) = \frac{\beta}{2}\bigl(\phi'(\frac{\beta a}{2}) - \phi'(\frac{\beta(d-a)}{2})\bigr)$, which is strictly negative for $a < d/2$ and strictly positive for $a > d/2$. Hence on integers $\{1, \dots, d-1\}$, $F^{(\beta)}(a, d-a)$ is uniquely minimized at $a \in \{\lfloor d/2 \rfloor, \lceil d/2 \rceil\}$.
+  \item For fixed $b \ge 1$, $\frac{\partial}{\partial a}\ln F^{(\beta)}(a, b) = \frac{\beta}{2}\bigl(\phi'(\frac{\beta a}{2}) - \phi'(\frac{\beta(a+b)}{2})\bigr) < 0$ strictly, so $F^{(\beta)}(a,b)$ is strictly decreasing in $a$ and (by symmetry) in $b$, hence $d \mapsto F^{(\beta)}(\lfloor d/2 \rfloor, \lceil d/2 \rceil)$ is strictly decreasing in $d$.
+  \item For $\F \in \{\R, \C, \HH\}$, the permutation matrices $U_\pi$ ($\pi \in S_a \times S_b$) belong to $O(d) \subset U(d) \cap Sp(d)$, so the exact symmetrization and transposition uniqueness proof of Theorem~\ref{thm:main-mww}(iii) applies verbatim on $\mathbb{S}^{\beta d - 1}$, proving $\lambda(\U_d^{\F}) = F^{(\beta)}(\lfloor d/2 \rfloor, \lceil d/2 \rceil)$ and strict global uniqueness of \eqref{eq:unique-minimizer}. Stirling's formula applied to \eqref{eq:F-dyson} at $x = \beta\lfloor d/2 \rfloor/2$, $y = \beta\lceil d/2 \rceil/2$ gives
+  \[
+    \lambda(\U_d^{\F})
+    \;=\; \sqrt{\frac{s}{2\pi xy}}\bigl(1 + O(d^{-1})\bigr)
+    \;=\; \sqrt{\frac{4}{\pi \beta d}}\bigl(1 + O(d^{-1})\bigr).
+  \]
+\end{enumerate}
+
+\noindent\textbf{Part (iii): Strict $\beta$-monotonicity and quaternionic scaling.}
+Differentiating $\ln F^{(\beta)}(a, b)$ in $\beta > 0$ gives
+\[
+  \frac{\partial}{\partial \beta}\ln F^{(\beta)}(a, b)
+  \;=\; \frac{1}{\beta}\Bigl(x\phi'(x) + y\phi'(y) - (x+y)\phi'(x+y)\Bigr) \;<\; 0,
+\]
+because $\phi'$ is strictly increasing and $0 < x, y < x + y$ implies $\phi'(x) < \phi'(x+y)$ and $\phi'(y) < \phi'(x+y)$. Thus $\beta \mapsto F^{(\beta)}(a, b)$ is strictly decreasing on $(0, \infty)$ for every $a, b \ge 1$, proving $\lambda(\U_d^{\R}) > \lambda(\U_d^{\C}) > \lambda(\U_d^{\HH})$ for all $d \ge 2$; the limiting ratios $\sqrt{2}$ and $1/\sqrt{2}$ follow from \eqref{eq:lambda-dyson}.
+
+Finally, setting $\beta = 4$ in \eqref{eq:F-dyson} replaces $(\beta a/2, \beta b/2)$ by $(2a, 2b)$, which coincides with $\beta = 2$ at $(2a, 2b)$: $F^{(4)}(a, b) = F^{(2)}(2a, 2b)$. For even $d = 2m$, $\lambda(\U_{2m}^{\HH}) = F^{(4)}(m, m) = F^{(2)}(2m, 2m) = \lambda(\U_{4m}^{\C})$. For odd $d = 2m + 1$, $\lambda(\U_{2m+1}^{\HH}) = F^{(4)}(m, m+1) = F^{(2)}(2m, 2m+2)$, which strictly exceeds $F^{(2)}(2m+1, 2m+1) = \lambda(\U_{4m+2}^{\C})$ by Theorem~\ref{thm:main-mww}(i).
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Dyson-index hierarchy $\lambda(\U_d^{\R}) > \lambda(\U_d^{\C}) > \lambda(\U_d^{\HH})$ (Theorem~\ref{thm:dyson}), illustrating exact even-$d$ scaling $\lambda(\U_d^{\HH}) = \lambda(\U_{2d}^{\C})$ (e.g.\ $d=2 \mapsto 3/8$, $d=4 \mapsto 35/128$, $d=10 \mapsto \lambda(\U_{20}^{\C})$), the odd-$d$ departure (e.g.\ $\lambda(\U_3^{\HH}) = F^{(2)}(2, 4) = 80/243 \approx 0.329218 > 5/16 = 0.3125 = \lambda(\U_6^{\C})$), and convergence of the ratios to $\sqrt{2} \approx 1.414214$ and $1/\sqrt{2} \approx 0.707107$. All values are verified to 50 digits in \texttt{hp\_check.py}.}
+\label{tab:dyson}
+\small
+\begin{tabular}{@{}r c c c c c@{}}
+\toprule
+$d$ & $\lambda(\U_d^{\R})$ & $\lambda(\U_d^{\C})$ & $\lambda(\U_d^{\HH})$ & $\lambda(\U_d^{\R})/\lambda(\U_d^{\C})$ & $\lambda(\U_d^{\HH})/\lambda(\U_d^{\C})$ \\
+\midrule
+2  & $0.6366197724$ & $0.5000000000$ & $0.3750000000$ & $1.2732395$ & $0.75000000$ \\
+3  & $0.5773502692$ & $0.4444444444$ & $0.3292181070$ & $1.2990381$ & $0.74074074$ \\
+4  & $0.5000000000$ & $0.3750000000$ & $0.2734375000$ & $1.3333333$ & $0.72916667$ \\
+5  & $0.4647580015$ & $0.3456000000$ & $0.2508226560$ & $1.3447859$ & $0.72576000$ \\
+6  & $0.4244131816$ & $0.3125000000$ & $0.2255859375$ & $1.3581222$ & $0.72187500$ \\
+8  & $0.3750000000$ & $0.2734375000$ & $0.1963806152$ & $1.3714286$ & $0.71819196$ \\
+10 & $0.3395305453$ & $0.2460937500$ & $0.1761970520$ & $1.3796797$ & $0.71597532$ \\
+20 & $0.2460937500$ & $0.1761970520$ & $0.1253706876$ & $1.3966962$ & $0.71153681$ \\
+50 & $0.1579895159$ & $0.1122751727$ & $0.0795892374$ & $1.4071634$ & $0.70887655$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Asymmetric Priors and the Logarithmic-Mean Transition (Theorem~\ref{thm:asym})}
+\label{sec:thm4}
+
+We now prove that the balanced-split optimality of Theorem~\ref{thm:main-mww} is a special phenomenon of equal priors $q = 1/2$, and breaks down sharply for every $q \in (0, 1/2)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:asym}]
+\textbf{Part (i): Formula \eqref{eq:F-asym-exact}.}
+By Lemma~\ref{lem:gamma-beta}, $F(a, b; q) = \E|Z|$ for $Z := \frac{1-q}{a}G_a - \frac{q}{b}G_b$, where $G_a \sim \mathrm{Gamma}(a, 1)$ and $G_b \sim \mathrm{Gamma}(b, 1)$ are independent. Since $\E[Z] = 1 - 2q$, the identity $|Z| = Z + 2\max(-Z, 0)$ gives
+\[
+  F(a, b; q) \;=\; (1 - 2q) + 2\,\E\left[\left(\frac{q}{b}G_b - \frac{1-q}{a}G_a\right)\mathbf{1}_{\{Z < 0\}}\right].
+\]
+Write $S_{ab} = G_a + G_b \sim \mathrm{Gamma}(a+b, 1)$ and $U = G_a / S_{ab} \sim \mathrm{Beta}(a, b)$ independent of $S_{ab}$. The event $\{Z < 0\}$ is equivalent to $\{(1-q)U/a < q(1-U)/b\}$, i.e.\ $\{U < t\}$ with $t = \frac{qa}{(1-q)b + qa}$. Using $\E[S_{ab}] = a + b$ and the Beta density identities
+\[
+  \frac{(1-u)\,u^{a-1}(1-u)^{b-1}}{B(a, b)} \;=\; \frac{b}{a+b}\,\frac{u^{a-1}(1-u)^b}{B(a, b+1)},
+  \qquad
+  \frac{u\,u^{a-1}(1-u)^{b-1}}{B(a, b)} \;=\; \frac{a}{a+b}\,\frac{u^a(1-u)^{b-1}}{B(a+1, b)},
+\]
+we evaluate $\E[G_b \mathbf{1}_{\{U < t\}}] = (a+b)\E[(1-U)\mathbf{1}_{\{U < t\}}] = b\,I_t(a, b+1)$ and $\E[G_a \mathbf{1}_{\{U < t\}}] = a\,I_t(a+1, b)$. Substituting into the expectation above yields \eqref{eq:F-asym-exact}.
+
+\noindent\textbf{Part (ii): Strict rank-sum saturation and binomial sandwich \eqref{eq:asym-sandwich}.}
+Let $X_1, \dots, X_{a+1}$ and $Y_1, \dots, Y_b$ be independent $\mathrm{Exp}(1)$ variables, and define the leave-one-out averages $S_r := \frac{1}{a}\sum_{i \neq r} X_i$ for $r = 1, \dots, a+1$, and $G_b := \sum_{j=1}^b Y_j$. Because $\frac{1}{a+1}\sum_{r=1}^{a+1} S_r = \frac{1}{a+1}\sum_{i=1}^{a+1} X_i$, convexity of $z \mapsto |z|$ yields
+\begin{align*}
+  F(a+1, b; q)
+  &\;=\; \E\left|\frac{1}{a+1}\sum_{r=1}^{a+1}\left((1-q)S_r - \frac{q}{b}G_b\right)\right| \\
+  &\;\le\; \frac{1}{a+1}\sum_{r=1}^{a+1}\E\left|(1-q)S_r - \frac{q}{b}G_b\right|
+   \;=\; F(a, b; q).
+\end{align*}
+On the nonempty open set in $(0, \infty)^{a+b+1}$ where $(1-q)S_1 < \frac{q}{b}G_b < (1-q)S_2$ (for instance, when $X_1$ is sufficiently larger than $X_2, \dots, X_{a+1}$ and $G_b$ lies in the resulting open interval), the summands for $r=1$ and $r=2$ have opposite signs, making the pointwise Jensen inequality strict on a set of positive probability. Hence $F(a+1, b; q) < F(a, b; q)$ strictly, and the identical argument on $Y_1, \dots, Y_{b+1}$ proves $F(a, b+1; q) < F(a, b; q)$ strictly. Since symmetrizing over $S_a \times S_b$ reduces any orthogonal pair $(\rho, \sigma)$ of ranks $(a, b)$ to $F(a, b; q)$, rank-sum saturation $a + b = d$ is forced and $\lambda_q(\U_d) = \min_{1 \le a \le d-1} F_d(a; q)$.
+
+For the two-sided sandwich \eqref{eq:asym-sandwich}, set $b = d - a$ and $p_j := \binom{d}{j} t^j (1-t)^{d-j}$ ($0 \le j \le d$). Using the binomial tail identities $I_t(a, b+1) = \sum_{j=a}^d p_j$ and $I_t(a+1, b) = \sum_{j=a+1}^d p_j$, we have
+\[
+  \frac{F_d(a; q) - (1 - 2q)}{2}
+  \;=\; q\,I_t(a, b+1) - (1 - q)\,I_t(a+1, b)
+  \;=\; q p_a - (1 - 2q)\sum_{j=a+1}^d p_j \;\le\; q p_a,
+\]
+since $1 - 2q \ge 0$ and $p_j > 0$. This proves the upper bound in \eqref{eq:asym-sandwich}. For the lower bound, group term $j$ of $q\sum_{j=a}^d p_j$ with term $j+1$ of $(1-q)\sum_{j=a+1}^d p_j$:
+\[
+  q\,I_t(a, b+1) - (1-q)\,I_t(a+1, b)
+  \;=\; q p_d + \sum_{j=a}^{d-1}\bigl(q p_j - (1 - q)p_{j+1}\bigr).
+\]
+Using $\frac{t}{1-t} = \frac{qa}{(1-q)b}$, we compute for every $j \in \{a, \dots, d-1\}$ (writing $j = a + k$ with $k \ge 0$):
+\begin{align*}
+  q p_j - (1-q)p_{j+1}
+  &\;=\; q p_j\left(1 - \frac{1-q}{q}\cdot\frac{d-j}{j+1}\cdot\frac{qa}{(1-q)b}\right) \\
+  &\;=\; q p_j\,\frac{(j+1)b - a(a+b-j)}{(j+1)b}
+   \;=\; q p_j\,\frac{(a+b)k + b}{(a+k+1)b} \;>\; 0,
+\end{align*}
+where the numerator identity $(a+k+1)b + ak = ab + (a+b)k + b$ holds identically. Keeping only the $k = 0$ ($j = a$) term yields $q p_a \frac{b}{(a+1)b} = \frac{q}{a+1} p_a$, proving the lower bound in \eqref{eq:asym-sandwich}.
+
+\textbf{Part (iii): Logarithmic-mean phase transition \eqref{eq:theta-star}-\eqref{eq:asym-limits}.}
+Fix $q \in (0, 1/2)$. For any $\theta \in (0, 1)$, let $t(\theta) := \frac{q\theta}{(1-q)(1-\theta) + q\theta}$. Then
+\[
+  \frac{\theta}{t(\theta)} \;=\; \frac{(1-q) - (1-2q)\theta}{q},
+  \qquad
+  \frac{1-\theta}{1-t(\theta)} \;=\; \frac{(1-q) - (1-2q)\theta}{1-q},
+\]
+so the Kullback-Leibler divergence $D_{\mathrm{KL}}(\theta \,\|\, t(\theta)) = \theta\ln\frac{\theta}{t(\theta)} + (1-\theta)\ln\frac{1-\theta}{1-t(\theta)}$ simplifies identically to $E(\theta; q)$ in \eqref{eq:rate-E}. Differentiating in $\theta \in [0, 1]$ gives
+\[
+  E'(\theta; q) \;=\; -\frac{1-2q}{(1-q) - (1-2q)\theta} + \ln\frac{1-q}{q},
+  \qquad
+  E''(\theta; q) \;=\; -\frac{(1-2q)^2}{\bigl((1-q) - (1-2q)\theta\bigr)^2} \;<\; 0.
+\]
+Hence $E(\cdot; q)$ is strictly concave on $[0, 1]$, and setting $E'(\theta^*; q) = 0$ gives the unique critical point $\theta^*(q)$ in \eqref{eq:theta-star}. By the strict logarithmic-mean inequalities $q < \sqrt{q(1-q)} < L(1-q, q) < \frac{(1-q)+q}{2} = \frac{1}{2}$ for $0 < q < 1/2$, we have
+\[
+  \frac{1}{2} \;=\; \frac{(1-q) - \frac{1}{2}}{1-2q} \;<\; \theta^*(q) \;<\; \frac{(1-q) - q}{1-2q} \;=\; 1.
+\]
+By strict concavity, $E^*(q) = E(\theta^*(q); q) > E(1/2; q) = -\ln(2\sqrt{q(1-q)}) > 0$.
+
+To establish \eqref{eq:asym-limits} rigorously with uniform non-asymptotic bounds, write $\theta = a/d$ for any $1 \le a \le d-1$ and apply Stirling's formula with Robbins' remainder bounds $0 < R(n) < \frac{1}{12n}$ to $p_a = \binom{d}{a} t(\theta)^a (1-t(\theta))^{d-a}$:
+\[
+  p_a \;=\; \sqrt{\frac{d}{2\pi a(d-a)}}\,\exp\bigl(-d E(\theta; q) + R(d) - R(a) - R(d-a)\bigr).
+\]
+Since $d - 1 \le a(d-a) \le d^2/4$ for all $1 \le a \le d-1$, we have $\sqrt{2/(\pi d)} \le \sqrt{d/(2\pi a(d-a))} \le 1/\sqrt{\pi}$ (for $d \ge 2$) and $-1/6 < R(d) - R(a) - R(d-a) < 1/12$. Because $\frac{e^{1/12}}{\sqrt{\pi}} < 0.62 < 1$ and $\sqrt{2/\pi}\,e^{-1/6} > 0.67 > \frac{1}{2}$, combining with \eqref{eq:asym-sandwich} gives the uniform non-asymptotic bounds
+\begin{equation}
+  \label{eq:asym-uniform}
+  \frac{q}{(a+1)\sqrt{d}}\,e^{-d E(a/d; q)}
+  \;\le\; F_d(a; q) - (1 - 2q) \;\le\;
+  2q\,e^{-d E(a/d; q)}
+  \qquad (\forall\, d \ge 2,\; 1 \le a \le d-1).
+\end{equation}
+On $[0, 1]$, $|E'(\theta; q)| \le L_q := \frac{1-2q}{q} + \ln\frac{1-q}{q}$, so choosing $a_0 := \lfloor \theta^*(q) d \rfloor$ (which satisfies $1 \le a_0 \le d-1$ for $d > 1/\min(\theta^*(q), 1-\theta^*(q))$) yields $|E(a_0/d; q) - E^*(q)| \le L_q / d$. For any minimizer $a^* = a^*(d, q)$, the chain
+\[
+  \frac{q}{d^{3/2}}\,e^{-d E(a^*/d; q)}
+  \;\le\; F_d(a^*; q) - (1 - 2q)
+  \;\le\; F_d(a_0; q) - (1 - 2q)
+  \;\le\; 2q\,e^{-d E^*(q) + L_q}
+\]
+gives $0 \le E^*(q) - E(a^*/d; q) \le \frac{\frac{3}{2}\ln d + \ln 2 + L_q}{d} \to 0$ as $d \to \infty$, together with $-\frac{1}{d}\ln\bigl(\lambda_q(\U_d) - (1 - 2q)\bigr) \to E^*(q)$. Since $E(\cdot; q)$ is continuous on $[0, 1]$ with unique global maximizer $\theta^*(q)$, it follows that $a^*(d, q)/d \to \theta^*(q) > 1/2$, proving \eqref{eq:asym-limits}. The finite-dimension departures at $(d, q) = (6, 1/5)$, $(10, 3/10)$, and $(20, 2/5)$ are verified in exact rational arithmetic directly from \eqref{eq:F-asym-exact}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Asymmetric-prior logarithmic-mean limit $\theta^*(q)$, optimal vs.\ balanced Sanov exponents $E^*(q) > E(1/2; q)$, and exact finite-dimension optimal positive ranks $a^*(d, q)$ for $d \in \{10, 20, 50, 100\}$ (Theorem~\ref{thm:asym}). Exact integer $a^*(d, q)$ for $d \in \{10, 20\}$ and $q \in \{1/5, 3/10, 2/5\}$ are certified in \texttt{verify\_zero\_float.py}; all decimal values, $q \in \{9/20, 1/10\}$, and $d \in \{50, 100\}$ minimizers are verified to 50 digits in \texttt{hp\_check.py}.}
+\label{tab:asym}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}c c c c c c c c c@{}}
+\toprule
+$q$ & $L(1-q, q)$ & $\theta^*(q)$ & $E^*(q)$ & $E(1/2; q)$ & $a^*(10)$ & $a^*(20)$ & $a^*(50)$ & $a^*(100)$ \\
+\midrule
+$9/20$ & $0.4983288655$ & $0.5167113454$ & $0.0050307783$ & $0.0050251679$ & 5 & 10 & 26 & 52 \\
+$2/5$  & $0.4932606925$ & $0.5336965376$ & $0.0205034914$ & $0.0204109973$ & 5 & 11 & 27 & 53 \\
+$3/10$ & $0.4720890005$ & $0.5697774989$ & $0.0888584487$ & $0.0871766936$ & 6 & 11 & 28 & 57 \\
+$1/5$  & $0.4328085123$ & $0.6119858129$ & $0.2340761491$ & $0.2231435513$ & 6 & 12 & 31 & 61 \\
+$1/10$ & $0.3640956907$ & $0.6698803867$ & $0.5668996057$ & $0.5108256238$ & 7 & 13 & 33 & 67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_asym_werner.pdf}
+\caption{(a) Breakdown of balanced-split optimality for unequal priors $q \in (0, 1/2)$: finite-dimension optimal rank fractions $a^*(d, q)/d$ converge to the logarithmic-mean curve $\theta^*(q) \in (1/2, 1)$ (Theorem~\ref{thm:asym}). (b) Bipartite Werner data-hiding ratio $W_d^{(\beta)}/\lambda(\U_d^{(\beta)})^2$: complex ($\beta=2$) stays strictly above $1$ ($\to \pi/e$), while real ($\beta=1$) crosses below $1$ at $d = 2 \to 3$ ($\to \sqrt{\pi/(2e)}$), establishing strict real sub-multiplicativity for all $d \ge 3$ (Theorem~\ref{thm:werner}).}
+\label{fig:asym-werner}
+\end{figure}
+
+% ============================================================================
+\section{Bipartite Werner Data Hiding and Real Sub-Multiplicativity (Theorem~\ref{thm:werner})}
+\label{sec:thm5}
+
+\begin{proof}[Proof of Theorem~\ref{thm:werner}]
+\textbf{Exact formula \eqref{eq:W-exact}.}
+For $\F \in \{\R, \C\}$ ($\beta \in \{1, 2\}$), the symmetric and antisymmetric projectors $\frac{1}{2}(I \pm \mathbb{F}_{\mathrm{swap}})$ on $\F^d \otimes \F^d$ have traces $\frac{d(d\pm 1)}{2}$, so $\sigma_d = \frac{I + \mathbb{F}_{\mathrm{swap}}}{d(d+1)}$ and $\alpha_d = \frac{I - \mathbb{F}_{\mathrm{swap}}}{d(d-1)}$ are orthogonal density operators and $\xi_{\mathrm{W}} := \frac{1}{2}\sigma_d - \frac{1}{2}\alpha_d$ is traceless with $\|\xi_{\mathrm{W}}\|_1 = 1$. For any product unit vector $|\psi\rangle \otimes |\phi\rangle \in \mathbb{S}^{\beta d - 1} \times \mathbb{S}^{\beta d - 1}$, set $u := |\langle\psi|\phi\rangle|^2 \in [0, 1]$. Since $\langle\psi\phi|\mathbb{F}_{\mathrm{swap}}|\psi\phi\rangle = |\langle\psi|\phi\rangle|^2 = u$, we compute
+\[
+  \langle\psi\phi|\xi_{\mathrm{W}}|\psi\phi\rangle
+  \;=\; \frac{1}{2}\left(\frac{1 + u}{d(d+1)} - \frac{1 - u}{d(d-1)}\right)
+  \;=\; \frac{u - 1/d}{d^2 - 1}.
+\]
+Under independent Haar-uniform $\psi, \phi \in \mathbb{S}^{\beta d - 1}$, $U := |\langle\psi|\phi\rangle|^2$ has the distribution of $|\psi_1|^2$ for a single Haar-uniform $\psi$, namely $U \sim \mathrm{Beta}\bigl(\frac{\beta}{2}, \frac{\beta(d-1)}{2}\bigr)$ with mean $\mu = 1/d$. Since $\U_d^{(\beta)} \otimes \U_d^{(\beta)}$ has operator density $d^2|\psi\phi\rangle\langle\psi\phi|\,d\psi\,d\phi$, Lemma~\ref{lem:gamma-beta}, equation~\eqref{eq:beta-mad}, yields
+\[
+  W_d^{(\beta)}
+  \;=\; \frac{d^2}{d^2 - 1}\,\E\left|U - \frac{1}{d}\right|
+  \;=\; \frac{d^2}{d^2 - 1}\cdot\frac{2}{(\beta d/2)\,B\bigl(\frac{\beta}{2}, \frac{\beta(d-1)}{2}\bigr)}\,d^{-\beta/2}\left(1 - \frac{1}{d}\right)^{\beta(d-1)/2},
+\]
+which simplifies directly to \eqref{eq:W-exact}.
+
+\textbf{Part (i): Complex bipartite Werner law ($\beta = 2$).}
+Setting $\beta = 2$ in \eqref{eq:W-exact} and using $B(1, d-1) = \frac{1}{d-1}$ immediately gives $W_d^{(2)} = \frac{2}{d+1}(1 - 1/d)^{d-1}$. Since $\lambda(\U_d^{\C} \otimes \U_d^{\C}) \le W_d^{(2)}$ by definition of $\lambda$ and $\|\xi_{\mathrm{W}}\|_1 = 1$, this sharpens the upper bound $\frac{2}{d+1}$ on $\lambda(\U_d^{\C} \otimes \U_d^{\C})$ in \eqref{eq:mww-chain} by the factor $(1-1/d)^{d-1} \to e^{-1}$.
+
+To prove $W_d^{(2)} > \lambda(\U_d^{\C})^2$ for every $d \ge 2$, note first that for all $d \ge 2$,
+\[
+  \ln\left(1 - \frac{1}{d}\right)^{d-1}
+  \;=\; -(d-1)\ln\left(1 + \frac{1}{d-1}\right)
+  \;>\; -(d-1)\cdot\frac{1}{d-1} \;=\; -1,
+\]
+so $(1 - 1/d)^{d-1} > e^{-1}$ and hence $W_d^{(2)} > \frac{2}{e(d+1)}$.
+\begin{itemize}
+  \item For even $d \ge 4$: by Theorem~\ref{thm:parity}(i), $\lambda(\U_d^{\C})^2 < \frac{2}{\pi(d + 1/2)}$. Because $\frac{d + 1/2}{d + 1} \ge \frac{9}{10} = 0.9 > \frac{e}{\pi} \approx 0.86526$, we have $W_d^{(2)} > \frac{2}{e(d+1)} > \frac{2}{\pi(d+1/2)} > \lambda(\U_d^{\C})^2$. At $d = 2$, $W_2^{(2)} = \frac{1}{3} > \frac{1}{4} = \lambda(\U_2^{\C})^2$.
+  \item For odd $d \ge 7$: by Theorem~\ref{thm:parity}(i), $\lambda(\U_d^{\C})^2 < \frac{2}{\pi d}$. Because $\frac{d}{d+1} \ge \frac{7}{8} = 0.875 > \frac{e}{\pi}$, we obtain $W_d^{(2)} > \frac{2}{e(d+1)} > \frac{2}{\pi d} > \lambda(\U_d^{\C})^2$. For $d = 3$ and $d = 5$, direct rational values give $W_3^{(2)} = \frac{2}{9} = \frac{18}{81} > \frac{16}{81} = \lambda(\U_3^{\C})^2$ and $W_5^{(2)} = \frac{256}{1875} > \frac{46656}{390625} = \lambda(\U_5^{\C})^2$.
+\end{itemize}
+Thus $W_d^{(2)} > \lambda(\U_d^{\C})^2$ for every $d \ge 2$, and since $d\,W_d^{(2)} \to 2/e$ while $d\,\lambda(\U_d^{\C})^2 \to 2/\pi$, the ratio converges to $\pi/e$.
+
+\textbf{Part (ii): Real bipartite Werner law and strict sub-multiplicativity ($\beta = 1$).}
+Setting $\beta = 1$ in \eqref{eq:W-exact} gives
+\begin{equation}
+  \label{eq:W-real}
+  W_d^{(1)} \;=\; \frac{4d}{d^2 - 1}\cdot\frac{\Gamma(d/2)}{\sqrt{\pi}\,\Gamma\bigl(\frac{d-1}{2}\bigr)}\,d^{-1/2}\left(1 - \frac{1}{d}\right)^{(d-1)/2}.
+\end{equation}
+At $d = 2$, $W_2^{(1)} = \frac{8}{3\pi}\cdot\frac{1}{\sqrt{2}}\cdot\frac{1}{\sqrt{2}} = \frac{4}{3\pi} \approx 0.424413$, whereas $\lambda(\U_2^{\R}) = F^{(1)}(1, 1) = \frac{2}{\pi}$ gives $\lambda(\U_2^{\R})^2 = \frac{4}{\pi^2} \approx 0.405285 < W_2^{(1)}$.
+
+For $d \ge 3$, we prove the separation chain $d\,W_d^{(1)} < 1 \le d\,\lambda(\U_d^{\R})^2$ unconditionally.
+
+\emph{Step 1: Proof that $d\,W_d^{(1)} < 1$ for all $d \ge 3$.}
+By strict log-convexity of the Gamma function (Wendel's inequality \cite{Wendel1948}), $\Gamma(x + 1/2)^2 < \Gamma(x)\Gamma(x+1) = x\,\Gamma(x)^2$ for all $x > 0$. Setting $x = (d-1)/2$ gives $\frac{\Gamma(d/2)}{\Gamma((d-1)/2)} < \sqrt{\frac{d-1}{2}}$. Meanwhile, $(1 - 1/d)^d < e^{-1}$ implies $(1 - 1/d)^{(d-1)/2} = (1 - 1/d)^{d/2}\sqrt{\frac{d}{d-1}} < e^{-1/2}\sqrt{\frac{d}{d-1}}$. Substituting both bounds into \eqref{eq:W-real}, the factors $\sqrt{(d-1)/d}$ and $\sqrt{d/(d-1)}$ cancel identically:
+\[
+  d\,W_d^{(1)}
+  \;<\; \frac{4 d^2}{d^2 - 1}\cdot\frac{1}{\sqrt{\pi}}\sqrt{\frac{d-1}{2d}}\cdot e^{-1/2}\sqrt{\frac{d}{d-1}}
+  \;=\; \frac{d^2}{d^2 - 1}\sqrt{\frac{8}{\pi e}}.
+\]
+For every $d \ge 6$, $\left(\frac{d^2}{d^2-1}\right)^2 \le \left(\frac{36}{35}\right)^2 = \frac{1296}{1225} < 1.058 < 1.067 < \frac{\pi e}{8}$, so $d\,W_d^{(1)} < 1$. For $d \in \{3, 4, 5\}$, direct evaluation of \eqref{eq:W-real} gives:
+\[
+  3\,W_3^{(1)} = \frac{\sqrt{3}}{2} < 1,
+  \qquad
+  4\,W_4^{(1)} = \frac{8\sqrt{3}}{5\pi} < 1\quad(\text{since } 192 < 225 < 25\pi^2),
+  \qquad
+  5\,W_5^{(1)} = \frac{2}{\sqrt{5}} < 1.
+\]
+
+\emph{Step 2: Proof that $d\,\lambda(\U_d^{\R})^2 \ge 1$ for all $d \ge 3$.}
+Using Stirling's representation with Binet's bound $0 < R(x) < \frac{1}{12x}$ ($x > 0$) in \eqref{eq:F-dyson} at $\beta = 1$:
+\begin{itemize}
+  \item For even $d \ge 6$: $d\,\lambda(\U_d^{\R})^2 = \frac{4}{\pi}\exp\bigl(2R(d/2) - 4R(d/4)\bigr) > \frac{4}{\pi}\exp\!\bigl(-\frac{4}{3d}\bigr) \ge \frac{4}{\pi}e^{-2/9} > 1$ (since $e^{2/9} < 1.25 < 4/3.15 < 4/\pi$).
+  \item For odd $d \ge 7$: $d\,\lambda(\U_d^{\R})^2 = \frac{4}{\pi}\bigl(1 - \frac{1}{d^2}\bigr)^{-1/2}\exp\bigl(2R(d/2) - 2R((d-1)/4) - 2R((d+1)/4)\bigr) > \frac{4}{\pi}\exp\!\bigl(-\frac{4d}{3(d^2-1)}\bigr) \ge \frac{4}{\pi}e^{-7/36} > 1$ (since $7/36 < 2/9$).
+  \item For $d \in \{3, 4, 5\}$: direct evaluation of \eqref{eq:F-dyson} at $\beta = 1$ gives $3\,\lambda(\U_3^{\R})^2 = 3\cdot(1/\sqrt{3})^2 = 1$, $4\,\lambda(\U_4^{\R})^2 = 4\cdot(1/2)^2 = 1$, and $5\,\lambda(\U_5^{\R})^2 = 5\cdot(3\sqrt{3}/(5\sqrt{5}))^2 = 27/25 > 1$.
+\end{itemize}
+Combining Steps~1 and~2 establishes $\lambda(\U_d^{\R} \otimes \U_d^{\R}) \le W_d^{(1)} < 1/d \le \lambda(\U_d^{\R})^2$ for every $d \ge 3$. Finally, $d\,W_d^{(1)} \to \sqrt{8/(\pi e)}$ and $d\,\lambda(\U_d^{\R})^2 \to 4/\pi$ as $d \to \infty$, yielding the limiting ratio $\sqrt{\pi/(2e)}$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Bipartite Werner data-hiding distinguishability $W_d^{(\beta)}$ vs.\ $\lambda(\U_d^{(\beta)})^2$ for complex ($\beta = 2$) and real ($\beta = 1$) spaces (Theorem~\ref{thm:werner}). Exact rational $W_d^{(2)}$ for $d \le 20$ and odd-$d$ real squared ratios for $d \in \{3,5,7,9,11\}$ are certified in \texttt{verify\_zero\_float.py}; all decimal entries are verified to 50 digits in \texttt{hp\_check.py}.}
+\label{tab:werner}
+\small
+\begin{tabular}{@{}r c c c c c c@{}}
+\toprule
+$d$ & $W_d^{(2)}$ & $\lambda(\U_d^{\C})^2$ & $W_d^{(2)}/\lambda(\U_d^{\C})^2$ & $W_d^{(1)}$ & $\lambda(\U_d^{\R})^2$ & $W_d^{(1)}/\lambda(\U_d^{\R})^2$ \\
+\midrule
+2   & $0.3333333333$ & $0.2500000000$ & $1.3333333$ & $0.4244131816$ & $0.4052847346$ & $1.0471976$ \\
+3   & $0.2222222222$ & $0.1975308642$ & $1.1250000$ & $0.2886751346$ & $0.3333333333$ & $0.8660254$ \\
+4   & $0.1687500000$ & $0.1406250000$ & $1.2000000$ & $0.2205315582$ & $0.2500000000$ & $0.8821262$ \\
+5   & $0.1365333333$ & $0.1194393600$ & $1.1431184$ & $0.1788854382$ & $0.2160000000$ & $0.8281733$ \\
+6   & $0.1148221634$ & $0.0976562500$ & $1.1757790$ & $0.1506375753$ & $0.1801265487$ & $0.8362875$ \\
+8   & $0.0872657564$ & $0.0747680664$ & $1.1671528$ & $0.1146285309$ & $0.1406250000$ & $0.8151362$ \\
+10  & $0.0704400889$ & $0.0605621338$ & $1.1631045$ & $0.0925780741$ & $0.1152809912$ & $0.8030645$ \\
+20  & $0.0359384383$ & $0.0310454011$ & $1.1576091$ & $0.0472662817$ & $0.0605621338$ & $0.7804593$ \\
+50  & $0.0145726163$ & $0.0126057144$ & $1.1560326$ & $0.0191694681$ & $0.0249606871$ & $0.7679864$ \\
+100 & $0.0073213790$ & $0.0063344467$ & $1.1558040$ & $0.0096311142$ & $0.0126057144$ & $0.7640276$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Reproducibility and Verification Architecture}
+\label{sec:verification}
+
+Every analytical proof in Sections~\ref{sec:thm1} through~\ref{sec:thm5} is completely self-contained and auditable by hand. To provide independent machine-checked corroboration of all algebraic identities, exact rational certificates, transcendental constants, and adversarial boundary cases, the companion open-source repository implements four distinct verification layers with strictly delineated scope:
+
+\begin{enumerate}
+  \item \textbf{Layer 1 (Zero-float exact rational verifier, \texttt{verify\_zero\_float.py}):} Enforces a self-inspecting AST audit confirming zero floating-point literals, zero \texttt{float} calls, and zero floating-point module imports (\texttt{AST\_AUDIT=(0,0,0)}). Using only \texttt{fractions.Fraction} and integer arithmetic, it certifies: (a) exact equality between the MWW double sum \eqref{eq:mww-double-sum} and the closed form \eqref{eq:F-closed} across all 190 pairs $(a, d-a)$ for $2 \le d \le 20$; (b) exact rational values of $\lambda(\U_d)$ for $2 \le d \le 20$ and all three strict monotonicities of Theorem~\ref{thm:main-mww}; (c) the even telescoping, odd Robbins lower and upper, and sawtooth polynomial identities of Theorem~\ref{thm:parity} for $m = 1, \dots, 200$; (d) exact rational asymmetric-prior values $F_d(a; q)$, the two-sided binomial sandwich \eqref{eq:asym-sandwich}, and strict departures for $d \in \{4, 6, 8, 10, 12, 20\}$ and $q \in \{1/5, 3/10, 2/5, 1/2\}$; (e) exact complex Werner values $W_d^{(2)} > \lambda(\U_d^{\C})^2$ for $2 \le d \le 20$; and (f) exact rational squared real values $(W_d^{(1)})^2 < \lambda(\U_d^{\R})^4$ and $d^2(W_d^{(1)})^2 < 1 \le d\lambda(\U_d^{\R})^2$ for odd $d \in \{3, 5, 7, 9, 11\}$.
+  \item \textbf{Layer 2 (50-digit arbitrary-precision verifier, \texttt{verify/hp\_check.py}):} Using \texttt{mpmath} at 50 decimal digits of working precision (\texttt{mp.dps = 50}), it cross-checks the integral definitions of $F^{(\beta)}(a,b)$ and $W_d^{(\beta)}$ against direct Gauss-Legendre quadrature (maximum absolute discrepancy $6.68 \times 10^{-52}$), verifies all transcendental and decimal entries of Tables~\ref{tab:parity} through~\ref{tab:werner}, verifies all Theorem~\ref{thm:parity} bounds and odd-to-even sawtooth steps for $d \le 101$, verifies the Dyson-index hierarchy and scaling for $d \le 50$, verifies the exact $d = 4$ identity $4 W_4^{(1)} = 8\sqrt{3}/(5\pi) < 1$ and the four analytic threshold inequalities in the proof of Theorem~\ref{thm:werner}, and computes the limiting constants $\sqrt{2/\pi}$, $\pi/e$, $\sqrt{\pi/(2e)}$, and $\sqrt{8/(\pi e)}$.
+  \item \textbf{Layer 3 (Adversarial test suite, \texttt{tests/test\_all.py}):} Nine \texttt{pytest} tests run under \texttt{pytest -v -W error}, covering both positive theorems and explicit adversarial controls: Example~\ref{ex:d3-gap} ($9/20 - 4/9 = 1/180$), breakdown of balanced split for $q < 1/2$, odd-to-even sawtooth drops, breakdown of $\lambda(\U_d^{\HH}) = \lambda(\U_{2d}^{\C})$ at odd $d$, and the $d = 2 \to 3$ real sub-multiplicativity sign reversal.
+  \item \textbf{Layer 4 (Pure-\texttt{Init} Lean~4.36.0 formalization, \texttt{lean/UniformPovm/Basic.lean}):} With zero external dependencies (no Mathlib), zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}, and compiled under \texttt{-DwarningAsError=true}, it formally proves fifteen theorems (\texttt{T01} through \texttt{T15}) covering all universally quantified natural-number polynomial identities and inequalities of Theorems~\ref{thm:parity} and~\ref{thm:asym} (\texttt{T01}-\texttt{T06}, \texttt{T15}) together with decidable exact rational certificates for Theorems~\ref{thm:main-mww}, \ref{thm:asym}, and~\ref{thm:werner} (\texttt{T07}-\texttt{T14}). An explicit \texttt{\#print axioms} audit (\texttt{lean/UniformPovm/Audit.lean}) confirms that all fifteen theorems depend only on a subset of the standard constructive Lean axioms $\{\texttt{propext}, \texttt{Quot.sound}\}$, with zero \texttt{Classical.choice}.
+\end{enumerate}
+
+Continuous and all-dimension analytic statements (such as strict convexity of $\phi$, parity interlacing for all $d$, logarithmic-mean convergence, and real sub-multiplicativity for all $d \ge 3$) are proved strictly analytically in Sections~\ref{sec:thm1} through~\ref{sec:thm5}; no continuous claim relies on discrete numerical sampling.
+
+% ============================================================================
+\appendix
+\section{Exact Rational Certificates and Verification Manifest}
+\label{app:certs}
+
+To ensure complete standalone reproducibility, Tables~\ref{tab:app-rational} and~\ref{tab:app-lean} record exact rational certificates generated by \texttt{verify/\allowbreak verify\_zero\_float.py} (saved in \texttt{verify/\allowbreak zero\_float\_certs.json}) together with the complete index of fifteen Lean~4.36.0 theorems verified in \texttt{lean/\allowbreak UniformPovm/\allowbreak Audit.lean}. The SHA-256 digest of \texttt{verify/\allowbreak zero\_float\_certs.json} is
+\begin{center}
+\texttt{926a92856d55690fb57baf6f6b5d7f80f8838f4590532493be0e86e3e33da39b}.
+\end{center}
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational certificates for complex $\lambda(\U_d^{\C})$, complex Werner $W_d^{(2)}$, and real squared constants $\lambda(\U_d^{\R})^2$ and $(W_d^{(1)})^2$ (complex fractions and odd-$d$ real squared fractions are certified directly in \texttt{verify/verify\_zero\_float.py}; even-$d$ real values at $d \in \{4, 8\}$ satisfy $\lambda(\U_d^{\R}) = \lambda(\U_{d/2}^{\C})$ by Theorem~\ref{thm:dyson} and are verified to 50 digits alongside all transcendental entries in \texttt{verify/hp\_check.py}).}
+\label{tab:app-rational}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r l l l l@{}}
+\toprule
+$d$ & $\lambda(\U_d^{\C})$ & $W_d^{(2)}$ & $\lambda(\U_d^{\R})^2$ & $(W_d^{(1)})^2$ \\
+\midrule
+2  & $1/2$                 & $1/3$                    & $4/\pi^2$ (transc.)  & $16/(9\pi^2)$ (transc.) \\
+3  & $4/9$                 & $2/9$                    & $1/3$                & $1/12$ \\
+4  & $3/8$                 & $27/160$                 & $1/4$                & $12/(25\pi^2)$ (transc.) \\
+5  & $216/625$             & $256/1875$               & $27/125$             & $4/125$ \\
+6  & $5/16$                & $3125/27216$             & (transcendental)     & (transcendental) \\
+7  & $34560/117649$        & $11664/117649$           & $2700/16807$         & $18225/1075648$ \\
+8  & $35/128$              & $823543/9437184$         & $9/64$               & (transcendental) \\
+9  & $11200000/43046721$   & $16777216/215233605$     & $612500/4782969$     & $50176/4782969$ \\
+10 & $63/256$              & $387420489/5500000000$   & (transcendental)     & (transcendental) \\
+11 & $6123600000/25937424601$ & $5000000000/77812273803$ & $1004653125/9431790764$ & $4306640625/603634608896$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Complete index of the 15 pure-\texttt{Init} Lean~4.36.0 theorems in \texttt{lean/\allowbreak UniformPovm/\allowbreak Basic.lean} and their verified axiom dependencies from \texttt{lean/\allowbreak UniformPovm/\allowbreak Audit.lean}.}
+\label{tab:app-lean}
+\footnotesize
+\begin{tabular}{@{}l l l@{}}
+\toprule
+ID & Theorem identifier & Scope and verified axioms \\
+\midrule
+\texttt{T01} & \texttt{even\_upper\_telescoping}       & All $m \in \N$; \texttt{[propext, Quot.sound]} \\
+\texttt{T02} & \texttt{even\_lower\_telescoping}       & All $m \in \N$; \texttt{[propext, Quot.sound]} \\
+\texttt{T03} & \texttt{odd\_robbins\_positivity}       & All $d \ge 2$; \texttt{[propext, Quot.sound]} \\
+\texttt{T04} & \texttt{sawtooth\_identity}             & All $m \in \N$; \texttt{[propext, Quot.sound]} \\
+\texttt{T05} & \texttt{sawtooth\_binet\_margin}        & All $m \ge 1$; \texttt{[propext, Quot.sound]} \\
+\texttt{T06} & \texttt{asym\_pairing\_identity}        & All $a, b, k \in \N$; \texttt{[propext, Quot.sound]} \\
+\texttt{T07} & \texttt{mww\_collapse\_small\_dims}     & $d = 2, \dots, 6$ exact $\Q$; empty axiom list \\
+\texttt{T08} & \texttt{lambda\_U\_exact\_values}       & $d = 2, \dots, 6$ exact $\Q$; empty axiom list \\
+\texttt{T09} & \texttt{strict\_balanced\_split\_small} & $d = 4, \dots, 7$ exact $\Q$; empty axiom list \\
+\texttt{T10} & \texttt{uniqueness\_d3\_strict\_gap}    & $9/20 - 4/9 = 1/180$; empty axiom list \\
+\texttt{T11} & \texttt{asym\_departure\_d10\_q3\_10}   & $F_{10}(6;3/10) < F_{10}(5;3/10)$; empty axiom list \\
+\texttt{T12} & \texttt{werner\_complex\_gt\_lam\_sq}   & $W_d^{(2)} > \lambda(\U_d)^2$ ($d=2,\dots,5$); empty axiom list \\
+\texttt{T13} & \texttt{werner\_real\_submult\_d3\_d5}  & $(W_d^{(1)})^2 < \lambda(\U_d^{\R})^4$ ($d=3,5$); empty axiom list \\
+\texttt{T14} & \texttt{real\_separation\_barrier\_d3\_d5} & $d^2(W_d^{(1)})^2 < 1 \le d\lambda(\U_d^{\R})^2$ ($d=3,5$); empty \\
+\texttt{T15} & \texttt{odd\_upper\_robbins\_positivity} & All $d = k + 3 \ge 3$; \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{MatthewsWehnerWinter2009}
+W.~Matthews, S.~Wehner, and A.~Winter,
+``Distinguishability of quantum states under restricted families of measurements with an application to quantum data hiding,''
+\emph{Communications in Mathematical Physics} \textbf{291}, 813-843 (2009),
+\href{https://arxiv.org/abs/0810.2327}{arXiv:0810.2327v2}.
+
+\bibitem{DiVincenzoTerhalLeung2002}
+D.~P.~DiVincenzo, D.~W.~Leung, and B.~M.~Terhal,
+``Quantum data hiding,''
+\emph{IEEE Transactions on Information Theory} \textbf{48}(3), 580-598 (2002).
+
+\bibitem{EggelingWerner2002}
+T.~Eggeling and R.~F.~Werner,
+``Hiding classical data in multipartite quantum states,''
+\emph{Physical Review Letters} \textbf{89}(9), 097905 (2002).
+
+\bibitem{Robbins1955}
+H.~Robbins,
+``A remark on Stirling's formula,''
+\emph{The American Mathematical Monthly} \textbf{62}(1), 26-29 (1955).
+
+\bibitem{Wendel1948}
+J.~G.~Wendel,
+``Note on the Gamma function,''
+\emph{The American Mathematical Monthly} \textbf{55}(9), 563-564 (1948).
+
+\end{thebibliography}
+
+\end{document}

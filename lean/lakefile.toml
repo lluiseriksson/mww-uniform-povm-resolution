@@ -1,0 +1,7 @@
+name = "UniformPovm"
+version = "0.1.0"
+defaultTargets = ["UniformPovm"]
+
+[[lean_lib]]
+name = "UniformPovm"
+moreLeanArgs = ["-DwarningAsError=true"]
